@@ -2,584 +2,696 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Chameleon Ultra — Easy Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>Chameleon Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #0f1115;
-    --panel: #181b22;
-    --panel-2: #20242d;
-    --line: #2b303b;
-    --text: #e8ebf0;
-    --muted: #9aa3b2;
-    --accent: #4f8cff;
-    --accent-press: #3a6fd8;
-    --good: #35c08a;
-    --good-bg: #123427;
-    --warn: #f0b23a;
-    --warn-bg: #3a2f10;
-    --bad: #ff6b6b;
-    --bad-bg: #3a1717;
-    --radius: 16px;
+  :root{
+    --bg:#060708; --bg2:#0b0d10; --panel:rgba(255,255,255,.035); --panel-solid:#101318;
+    --glass:rgba(20,23,30,.72); --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
+    --text:#eef1f6; --muted:#8b93a3; --faint:#5a6273;
+    --accent:#6ea8ff; --accent-2:#9b7bff; --accent-press:#5b94ec;
+    --good:#45d19a; --good-bg:rgba(69,209,154,.12); --warn:#f4c35a; --warn-bg:rgba(244,195,90,.12);
+    --bad:#ff7a7a; --bad-bg:rgba(255,122,122,.12);
+    --ease:cubic-bezier(.32,.72,0,1);
+    --r:22px; --r-in:16px;
+    --safe-b: env(safe-area-inset-bottom);
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 17px; line-height: 1.45; }
-  .wrap { max-width: 640px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 8px 2px 16px; }
-  h1 { font-size: 20px; margin: 0; letter-spacing: -0.2px; }
-  h1 small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-top: 2px; }
-  .pill { font-size: 12.5px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
-    background: var(--panel-2); color: var(--muted); white-space: nowrap; border: 1px solid var(--line); }
-  .pill.on { background: var(--good-bg); color: var(--good); border-color: transparent; }
-  .pill.off { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 18px; margin-bottom: 14px; }
-  .card h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600;
-    text-transform: uppercase; letter-spacing: 0.4px; }
-  p.hint { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
-  button { font: inherit; font-weight: 600; border: none; border-radius: 12px; padding: 15px 16px;
-    width: 100%; cursor: pointer; background: var(--accent); color: white; transition: transform .05s, background .15s;
-    display: flex; align-items: center; justify-content: center; gap: 9px; }
-  button:active { transform: scale(0.985); background: var(--accent-press); }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
-  button.sec { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
-  button.sec:active { background: var(--line); }
-  button.big { padding: 20px 16px; font-size: 18px; }
-  .row { display: flex; gap: 10px; }
-  .row > button { width: auto; flex: 1; }
-  .hidden { display: none !important; }
-  .emoji { font-size: 20px; line-height: 1; }
-  .result { margin-top: 14px; }
-  .tag { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 10px; }
-  .tag .name { font-weight: 700; font-size: 16px; margin-bottom: 8px; display:flex; align-items:center; gap:8px; }
-  .tag.good .name { color: var(--good); }
-  .tag.block .name { color: var(--warn); }
-  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 15px; }
-  .kv span:first-child { color: var(--muted); }
-  .kv span:last-child { font-variant-numeric: tabular-nums; font-weight: 600; }
-  .note { font-size: 13.5px; margin-top: 8px; color: var(--muted); }
-  .banner { border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-top: 12px; display: none; }
-  .banner.show { display: block; }
-  .banner.good { background: var(--good-bg); color: var(--good); }
-  .banner.warn { background: var(--warn-bg); color: var(--warn); }
-  .banner.bad { background: var(--bad-bg); color: var(--bad); }
-  .tabs { display: flex; gap: 6px; background: var(--panel); border: 1px solid var(--line);
-    border-radius: 14px; padding: 5px; margin-bottom: 14px; }
-  .tabs button { background: transparent; color: var(--muted); padding: 11px 8px; font-size: 14.5px; border-radius: 10px; }
-  .tabs button.active { background: var(--accent); color: white; }
-  .tabs button:active { transform: none; }
-  .slot { display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-top: 10px; }
-  .slot.active { border-color: var(--accent); }
-  .slot .si { font-size: 14px; }
-  .slot .si b { display: block; font-size: 15px; margin-bottom: 2px; }
-  .slot .si .types { color: var(--muted); font-size: 13px; }
-  .slot button { width: auto; padding: 9px 14px; font-size: 13.5px; }
-  .slot .activebadge { font-size: 12px; font-weight: 700; color: var(--good); padding: 9px 4px; }
-  .devinfo { display:flex; flex-wrap:wrap; gap: 6px 18px; font-size: 13.5px; color: var(--muted); margin-top: 4px; }
-  .devinfo b { color: var(--text); font-weight: 600; }
-  details.log { margin-top: 6px; }
-  details.log summary { color: var(--muted); font-size: 13px; cursor: pointer; padding: 6px 0; }
-  pre#log { background: #0a0c10; border: 1px solid var(--line); border-radius: 10px; padding: 10px;
-    font-size: 12px; color: #a8b2c2; max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: 6px 0 0; }
-  .spin { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
-    border-radius: 50%; animation: s .7s linear infinite; }
-  @keyframes s { to { transform: rotate(360deg); } }
-  @media (prefers-color-scheme: light) {
-    :root { --bg:#f3f5f9; --panel:#ffffff; --panel-2:#f0f2f7; --line:#dfe3ea; --text:#121620; --muted:#5d6675; }
-  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,sans-serif;font-size:16px;line-height:1.45;
+    -webkit-font-smoothing:antialiased;min-height:100dvh;}
+  body{overflow-x:hidden;}
+  .mesh{position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background:
+      radial-gradient(60vw 60vw at 15% -5%, rgba(110,168,255,.16), transparent 60%),
+      radial-gradient(55vw 55vw at 100% 10%, rgba(155,123,255,.14), transparent 60%),
+      radial-gradient(70vw 70vw at 50% 110%, rgba(69,209,154,.10), transparent 60%),
+      var(--bg);}
+  .grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.035;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+
+  .app{max-width:720px;margin:0 auto;padding:0 16px calc(104px + var(--safe-b));}
+  /* top bar */
+  .bar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:14px 16px;margin:10px -16px 16px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border-bottom:1px solid var(--line);}
+  .brand{display:flex;align-items:center;gap:11px;}
+  .logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--accent),var(--accent-2));box-shadow:inset 0 1px 1px rgba(255,255,255,.3);}
+  .logo svg{width:19px;height:19px;}
+  .brand b{font-family:"Space Grotesk";font-size:17px;letter-spacing:-.2px;font-weight:600;display:block;}
+  .brand span{font-size:11px;color:var(--muted);letter-spacing:.3px;}
+  .status{font-size:12px;font-weight:600;padding:7px 12px;border-radius:999px;background:var(--panel);
+    border:1px solid var(--line);color:var(--muted);display:flex;align-items:center;gap:7px;white-space:nowrap;}
+  .status .dot{width:7px;height:7px;border-radius:50%;background:var(--faint);}
+  .status.on{color:var(--good);border-color:transparent;background:var(--good-bg);}
+  .status.on .dot{background:var(--good);box-shadow:0 0 8px var(--good);}
+
+  h2.sec{font-family:"Space Grotesk";font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.18em;
+    color:var(--muted);margin:26px 2px 12px;}
+  .eyebrow{display:inline-block;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.2em;
+    color:var(--accent);background:rgba(110,168,255,.1);border:1px solid rgba(110,168,255,.2);
+    padding:4px 10px;border-radius:999px;margin-bottom:12px;}
+
+  /* double-bezel card */
+  .shell{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:6px;margin-bottom:14px;}
+  .core{background:var(--panel-solid);border-radius:var(--r-in);padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05);}
+  .core.tight{padding:15px 16px;}
+
+  .hero{text-align:center;padding:30px 18px 24px;}
+  .hero h1{font-family:"Space Grotesk";font-size:27px;font-weight:600;letter-spacing:-.4px;margin:4px 0 8px;}
+  .hero p{color:var(--muted);font-size:14.5px;margin:0 auto;max-width:34ch;}
+
+  button{font:inherit;font-weight:600;border:none;cursor:pointer;color:#fff;border-radius:14px;padding:15px 18px;width:100%;
+    background:linear-gradient(145deg,var(--accent),var(--accent-2));box-shadow:inset 0 1px 1px rgba(255,255,255,.25);
+    transition:transform .4s var(--ease),filter .3s var(--ease),background .3s;display:flex;align-items:center;justify-content:center;gap:10px;}
+  button:active{transform:scale(.97);filter:brightness(.95);}
+  button:disabled{opacity:.4;cursor:not-allowed;}
+  button.ghost{background:var(--panel);border:1px solid var(--line-2);color:var(--text);box-shadow:none;}
+  button.ghost:active{background:rgba(255,255,255,.07);}
+  button.sm{width:auto;padding:10px 15px;font-size:14px;border-radius:12px;}
+  button.big{padding:19px;font-size:17px;}
+  .btn-ic{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;
+    transition:transform .4s var(--ease);}
+  button:active .btn-ic{transform:translate(2px,-1px) scale(1.05);}
+  .btn-ic svg{width:15px;height:15px;}
+  .row{display:flex;gap:10px;}.row>*{flex:1;}
+
+  .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px;}
+  .kv:last-child{border-bottom:none;}
+  .kv .k{color:var(--muted);}.kv .v{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;word-break:break-all;}
+  .mono{font-family:"Space Grotesk";letter-spacing:.3px;}
+
+  .pillrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
+  .chip{font-size:12px;font-weight:600;padding:6px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted);}
+  .chip.good{color:var(--good);background:var(--good-bg);border-color:transparent;}
+  .chip.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent;}
+  .chip.bad{color:var(--bad);background:var(--bad-bg);border-color:transparent;}
+
+  .banner{border-radius:13px;padding:13px 15px;font-size:14px;margin-top:12px;display:none;line-height:1.4;}
+  .banner.show{display:block;}
+  .banner.good{background:var(--good-bg);color:var(--good);}
+  .banner.warn{background:var(--warn-bg);color:var(--warn);}
+  .banner.bad{background:var(--bad-bg);color:var(--bad);}
+  .banner.info{background:var(--panel);color:var(--muted);border:1px solid var(--line);}
+
+  .cardItem{display:flex;align-items:center;gap:13px;padding:14px;border-radius:var(--r-in);background:var(--panel-solid);
+    border:1px solid var(--line);margin-bottom:10px;transition:border-color .3s;}
+  .cardItem .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
+    background:linear-gradient(145deg,rgba(110,168,255,.22),rgba(155,123,255,.22));}
+  .cardItem .ic svg{width:21px;height:21px;color:var(--accent);}
+  .cardItem .meta{flex:1;min-width:0;}
+  .cardItem .meta b{font-size:15.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cardItem .meta span{font-size:12.5px;color:var(--muted);}
+  .cardItem .go{color:var(--faint);flex:0 0 auto;}
+
+  .slot{display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--r-in);background:var(--panel-solid);
+    border:1px solid var(--line);margin-bottom:10px;transition:border-color .3s;}
+  .slot.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;}
+  .slot .num{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-family:"Space Grotesk";font-weight:600;
+    background:var(--panel);border:1px solid var(--line);flex:0 0 auto;font-size:14px;}
+  .slot.active .num{background:linear-gradient(145deg,var(--accent),var(--accent-2));border-color:transparent;color:#fff;}
+  .slot .si{flex:1;min-width:0;}.slot .si b{font-size:14.5px;display:block;}
+  .slot .si span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;}
+
+  /* bottom nav */
+  .nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--safe-b));z-index:45;
+    display:flex;gap:4px;padding:6px;border-radius:999px;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    border:1px solid var(--line-2);box-shadow:0 10px 40px rgba(0,0,0,.5);}
+  .nav button{width:auto;flex-direction:column;gap:3px;background:none;box-shadow:none;color:var(--faint);
+    padding:8px 14px;border-radius:999px;font-size:10px;font-weight:600;transition:color .3s,background .3s;}
+  .nav button svg{width:21px;height:21px;}
+  .nav button.active{color:var(--text);background:var(--panel);}
+  .nav button:active{transform:none;}
+  .nav button.active svg{color:var(--accent);}
+  .nav.hidden{display:none;}
+
+  .view{display:none;}.view.active{display:block;animation:fade .5s var(--ease);}
+  @keyframes fade{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  .reveal{opacity:0;transform:translateY(16px);filter:blur(6px);transition:all .7s var(--ease);}
+  .reveal.in{opacity:1;transform:none;filter:none;}
+
+  .hint{color:var(--muted);font-size:13px;margin:10px 2px 0;line-height:1.5;}
+  .hidden{display:none !important;}
+  .center{text-align:center;}
+  .empty{text-align:center;color:var(--faint);padding:34px 16px;font-size:14px;}
+  .empty svg{width:40px;height:40px;opacity:.3;margin-bottom:10px;}
+
+  /* modal */
+  .scrim{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    display:none;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(16px + var(--safe-b));}
+  .scrim.show{display:flex;animation:fade .3s var(--ease);}
+  .sheet{width:100%;max-width:520px;background:var(--panel-solid);border:1px solid var(--line-2);border-radius:24px;padding:20px;
+    animation:up .45s var(--ease);}
+  @keyframes up{from{transform:translateY(40px);opacity:.6;}to{transform:none;opacity:1;}}
+  .sheet h3{font-family:"Space Grotesk";font-size:18px;margin:0 0 6px;}
+  .sheet p{color:var(--muted);font-size:14px;margin:0 0 14px;}
+  input,select{width:100%;font:inherit;background:var(--bg2);border:1px solid var(--line-2);color:var(--text);
+    border-radius:12px;padding:13px 14px;margin-bottom:12px;}
+  input:focus,select:focus{outline:none;border-color:var(--accent);}
+  label.fl{font-size:12px;color:var(--muted);font-weight:600;display:block;margin:2px 2px 6px;text-transform:uppercase;letter-spacing:.08em;}
+
+  pre.dump{background:#05070a;border:1px solid var(--line);border-radius:12px;padding:12px;font-family:"Space Grotesk";
+    font-size:11.5px;color:#9fb0c8;max-height:260px;overflow:auto;white-space:pre;margin:10px 0 0;letter-spacing:.5px;}
+  details.log{margin:18px 0 6px;}
+  details.log summary{color:var(--faint);font-size:12.5px;cursor:pointer;padding:6px 0;list-style:none;}
+  details.log summary::-webkit-details-marker{display:none;}
+  pre#log{background:#05070a;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;color:#7f8a9c;
+    max-height:160px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:4px 0 0;font-family:"Space Grotesk";}
+
+  .toast{position:fixed;left:50%;transform:translate(-50%,-20px);top:calc(16px + env(safe-area-inset-top));z-index:70;
+    background:var(--panel-solid);border:1px solid var(--line-2);border-radius:14px;padding:13px 18px;font-size:14px;font-weight:500;
+    box-shadow:0 12px 40px rgba(0,0,0,.5);opacity:0;transition:all .45s var(--ease);max-width:90vw;text-align:center;pointer-events:none;}
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+  .toast.good{border-color:rgba(69,209,154,.5);} .toast.bad{border-color:rgba(255,122,122,.5);}
+
+  .spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+  .busyline{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;margin-top:12px;}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>Chameleon Ultra<small>Easy Control</small></h1>
-    <span class="pill off" id="status">Not connected</span>
-  </header>
+<div class="mesh"></div><div class="grain"></div>
 
-  <!-- Connect -->
-  <div class="card" id="connectCard">
-    <h2>Connect your device</h2>
-    <div id="connectBtns"></div>
-    <div class="banner warn show" id="envNote"></div>
-    <p class="hint" id="connectHint">
-      Wake the Chameleon first (press button A or B). On Bluetooth it may ask to pair — the code is
-      <b>123456</b>.
-    </p>
-  </div>
-
-  <!-- Connected device bar -->
-  <div class="card hidden" id="deviceCard">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-      <div>
-        <div style="font-weight:700;">Connected ✓</div>
-        <div class="devinfo" id="devinfo"></div>
-      </div>
-      <button class="sec" style="width:auto;padding:10px 14px;" id="disconnectBtn">Disconnect</button>
+<div class="app">
+  <div class="bar">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M7 12h4M16 10v4"/></svg></div>
+      <div><b>Chameleon Studio</b><span>for Chameleon Ultra</span></div>
     </div>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">Offline</span></div>
   </div>
 
-  <!-- Tabs -->
-  <div class="tabs hidden" id="tabs">
-    <button data-tab="read" class="active">Read</button>
-    <button data-tab="clone">Clone</button>
-    <button data-tab="slots">Slots</button>
-  </div>
+  <!-- HOME -->
+  <section class="view active" id="view-home">
+    <div id="homeDisconnected">
+      <div class="shell reveal"><div class="core hero">
+        <span class="eyebrow">RFID / NFC Toolkit</span>
+        <h1>Read, clone &amp; emulate<br>in a tap.</h1>
+        <p>Connect your Chameleon Ultra to get started. Everything runs right here in your browser.</p>
+      </div></div>
+      <div class="shell reveal"><div class="core">
+        <div id="connectBtns"></div>
+        <div class="banner" id="envNote"></div>
+        <p class="hint">Wake the device first (press button A or B). Over Bluetooth it may ask to pair — the code is <b>123456</b>.</p>
+      </div></div>
+      <h2 class="sec reveal">What you can do</h2>
+      <div class="shell reveal"><div class="core">
+        <div class="kv"><span class="k">🔍 Read cards</span><span class="v">HF &amp; LF</span></div>
+        <div class="kv"><span class="k">💾 Save a card library</span><span class="v">named</span></div>
+        <div class="kv"><span class="k">⧉ Copy onto blanks</span><span class="v">verified</span></div>
+        <div class="kv"><span class="k">🎴 Emulate from 8 slots</span><span class="v">tap to use</span></div>
+        <div class="kv"><span class="k">🔑 MIFARE keys &amp; dump</span><span class="v">built-in</span></div>
+        <div class="kv"><span class="k">⚙️ Device settings</span><span class="v">full</span></div>
+      </div></div>
+    </div>
+
+    <div id="homeConnected" class="hidden">
+      <div class="shell reveal"><div class="core">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;">
+          <div><span class="eyebrow" style="margin:0;">Device</span></div>
+          <button class="ghost sm" id="disconnectBtn" style="width:auto;">Disconnect</button>
+        </div>
+        <div id="deviceKV"></div>
+        <div class="row" style="margin-top:14px;">
+          <button class="ghost sm" id="modeToggle">Reader mode</button>
+          <button class="ghost sm" id="refreshDev">Refresh</button>
+        </div>
+      </div></div>
+      <h2 class="sec">Quick actions</h2>
+      <div class="row" style="margin-bottom:12px;">
+        <div class="shell" style="margin:0;"><div class="core tight center" style="cursor:pointer;" data-goto="read">
+          <div style="font-size:26px;">🔍</div><div style="font-weight:600;margin-top:4px;">Read a card</div>
+        </div></div>
+        <div class="shell" style="margin:0;"><div class="core tight center" style="cursor:pointer;" data-goto="cards">
+          <div style="font-size:26px;">💾</div><div style="font-weight:600;margin-top:4px;">My cards</div>
+        </div></div>
+      </div>
+      <div class="row">
+        <div class="shell" style="margin:0;"><div class="core tight center" style="cursor:pointer;" data-goto="slots">
+          <div style="font-size:26px;">🎴</div><div style="font-weight:600;margin-top:4px;">Slots</div>
+        </div></div>
+        <div class="shell" style="margin:0;"><div class="core tight center" style="cursor:pointer;" data-goto="device">
+          <div style="font-size:26px;">⚙️</div><div style="font-weight:600;margin-top:4px;">Settings</div>
+        </div></div>
+      </div>
+    </div>
+  </section>
 
   <!-- READ -->
-  <div class="card hidden" id="tab-read">
-    <h2>Read a card</h2>
-    <button class="big" id="readBtn"><span class="emoji">🔍</span><span>Read card</span></button>
-    <p class="hint">Hold the card flat on the end of the device away from the cable, then tap Read. Slide it a little if nothing shows.</p>
-    <div class="banner" id="readBanner"></div>
-    <div class="result" id="readResult"></div>
-  </div>
+  <section class="view" id="view-read">
+    <div class="shell reveal"><div class="core">
+      <span class="eyebrow">Reader</span>
+      <h2 style="font-family:'Space Grotesk';font-size:20px;margin:4px 0 2px;">Read a card</h2>
+      <p class="hint" style="margin-top:4px;">Hold the card on the far end of the device (away from the cable) and tap. Slide it slowly if nothing shows.</p>
+      <button class="big" id="readBtn" style="margin-top:14px;">
+        <span>Scan now</span><span class="btn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </button>
+      <div class="banner" id="readBanner"></div>
+      <div id="readBusy"></div>
+      <div id="readResult"></div>
+    </div></div>
+    <div class="shell reveal hidden" id="mfBox"><div class="core">
+      <span class="eyebrow">MIFARE Classic</span>
+      <h2 style="font-family:'Space Grotesk';font-size:18px;margin:4px 0 2px;">Recover keys &amp; dump</h2>
+      <p class="hint" style="margin-top:4px;">Tries the common factory keys on every sector, then reads everything it can unlock.</p>
+      <button class="ghost big" id="mfDumpBtn" style="margin-top:12px;">Read full card</button>
+      <div class="banner" id="mfBanner"></div>
+      <div id="mfBusy"></div>
+      <pre class="dump hidden" id="mfDump"></pre>
+      <button class="hidden" id="mfSaveBtn" style="margin-top:10px;">Save this card</button>
+    </div></div>
+  </section>
 
-  <!-- CLONE -->
-  <div class="card hidden" id="tab-clone">
-    <h2>Clone onto a blank</h2>
-    <div id="cloneSource"></div>
-    <button class="big" id="cloneBtn" disabled><span class="emoji">⧉</span><span>Write to blank T5577</span></button>
-    <p class="hint">
-      First read a <b>125&nbsp;kHz</b> card on the Read tab (HID Prox or EM410x). Then put a blank
-      <b>T5577</b> card on the device and tap write. Hold it still during the write.
-    </p>
-    <div class="banner" id="cloneBanner"></div>
-  </div>
+  <!-- CARDS -->
+  <section class="view" id="view-cards">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin:4px 2px 2px;">
+      <h2 style="font-family:'Space Grotesk';font-size:21px;margin:14px 0 0;">My cards</h2>
+      <button class="ghost sm" id="importBtn" style="width:auto;margin-top:12px;">Import</button>
+    </div>
+    <p class="hint" style="margin:6px 2px 14px;">Your saved cards live on this device only. Open one to copy it to a blank or load it onto a slot.</p>
+    <div id="cardsList"></div>
+    <button class="ghost" id="exportBtn" style="margin-top:6px;">Export backup</button>
+    <input type="file" id="importFile" accept="application/json" class="hidden">
+  </section>
 
   <!-- SLOTS -->
-  <div class="card hidden" id="tab-slots">
-    <h2>Emulation slots</h2>
-    <button class="sec" id="loadSlotsBtn">Refresh slots</button>
-    <div class="result" id="slotsResult"></div>
-    <p class="hint">The active slot is the card the Chameleon pretends to be. Tap “Use” to switch, then set the device to Emulator mode in your workflow.</p>
-  </div>
+  <section class="view" id="view-slots">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <h2 style="font-family:'Space Grotesk';font-size:21px;margin:14px 2px 0;">Slots</h2>
+      <button class="ghost sm" id="refreshSlots" style="width:auto;margin-top:12px;">Refresh</button>
+    </div>
+    <p class="hint" style="margin:6px 2px 14px;">The active slot is the card the Chameleon pretends to be when you tap it at a reader.</p>
+    <div id="slotsBusy"></div>
+    <div id="slotsList"></div>
+    <button class="ghost" id="saveSlotsBtn" style="margin-top:6px;">Save all slots to device</button>
+  </section>
 
-  <details class="log">
-    <summary>Technical log (for troubleshooting)</summary>
-    <pre id="log"></pre>
-  </details>
+  <!-- DEVICE -->
+  <section class="view" id="view-device">
+    <h2 style="font-family:'Space Grotesk';font-size:21px;margin:14px 2px 14px;">Settings &amp; info</h2>
+    <div id="devicePanels"></div>
+  </section>
+
+  <details class="log"><summary>Technical log</summary><pre id="log"></pre></details>
 </div>
 
-<!-- chameleon-ultra.js (global builds) -->
+<!-- bottom nav -->
+<nav class="nav hidden" id="nav">
+  <button data-tab="home" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9v10h14V9"/></svg>Home</button>
+  <button data-tab="read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Read</button>
+  <button data-tab="cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>Cards</button>
+  <button data-tab="slots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Slots</button>
+  <button data-tab="device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.83 1.17 2 2 0 1 1-4 0 1.65 1.65 0 0 0-2.83-1.17l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.5 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.5 1z"/></svg>Device</button>
+</nav>
+
+<div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/chameleon-ultra.js@0/dist/index.global.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chameleon-ultra.js@0/dist/Crypto1.global.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chameleon-ultra.js@0/dist/plugin/WebbleAdapter.global.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chameleon-ultra.js@0/dist/plugin/WebserialAdapter.global.js"></script>
 <script>
-(function () {
-  "use strict";
-  var $ = function (id) { return document.getElementById(id); };
-  var logEl = $("log");
-  function log(msg) {
-    var t = new Date().toLocaleTimeString();
-    logEl.textContent += "[" + t + "] " + msg + "\n";
-    logEl.scrollTop = logEl.scrollHeight;
-  }
-  function banner(el, kind, msg) {
-    el.className = "banner show " + kind;
-    el.innerHTML = msg;
-  }
-  function clearBanner(el) { el.className = "banner"; el.innerHTML = ""; }
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s);};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+var logEl=$("#log");
+function log(m){var t=new Date().toLocaleTimeString();logEl.textContent+="["+t+"] "+m+"\n";logEl.scrollTop=logEl.scrollHeight;}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;'})[c];});}
 
-  // --- library handles -------------------------------------------------
-  var CU = window.ChameleonUltraJS;
-  if (!CU) {
-    banner($("envNote"), "bad",
-      "⚠️ Could not load the Chameleon library. Check your internet connection and reload.");
-  }
-  var ChameleonUltra = CU && CU.ChameleonUltra;
-  var WebbleAdapter = CU && CU.WebbleAdapter;
-  var WebserialAdapter = CU && CU.WebserialAdapter;
-  var Buffer = CU && CU.Buffer;
-  var DeviceMode = (CU && CU.DeviceMode) || { TAG: 0, READER: 1 };
-  var Slot = (CU && CU.Slot) || null;
-  var FreqType = (CU && CU.FreqType) || { HF: 0, LF: 1 };
-  var TagType = (CU && CU.TagType) || {};
-  var HidProxFormat = (CU && CU.HidProxFormat) || {};
+/* ---------- library ---------- */
+var CU=window.ChameleonUltraJS||{};
+var ChameleonUltra=CU.ChameleonUltra, WebbleAdapter=CU.WebbleAdapter, WebserialAdapter=CU.WebserialAdapter, Buffer=CU.Buffer;
+var DeviceMode=CU.DeviceMode||{TAG:0,READER:1};
+var Slot=CU.Slot||{SLOT_1:0,SLOT_2:1,SLOT_3:2,SLOT_4:3,SLOT_5:4,SLOT_6:5,SLOT_7:6,SLOT_8:7};
+var FreqType=CU.FreqType||{HF:0,LF:1};
+var TagType=CU.TagType||{};
+var HidProxFormat=CU.HidProxFormat||{H10301:1};
+var Mf1KeyType=CU.Mf1KeyType||{KEY_A:0x60,KEY_B:0x61};
+var AnimationMode=CU.AnimationMode||null;
+var Crypto1=window.Crypto1||CU.Crypto1||null;
+function en(e,v){for(var k in e){if(e[k]===v)return k;}return null;}
+var slotVals=Object.keys(Slot).filter(function(k){return /^SLOT_/.test(k);}).map(function(k){return Slot[k];});
 
-  // reverse map numbers -> enum names, for display
-  function enumName(enumObj, val) {
-    for (var k in enumObj) { if (enumObj[k] === val) return k; }
-    return null;
-  }
+var MF_KEYS=["FFFFFFFFFFFF","A0A1A2A3A4A5","A1A2A3A4A5A6","B0B1B2B3B4B5","4D3A99C351DD","1A982C7E459A",
+"D3F7D3F7D3F7","000000000000","AABBCCDDEEFF","714C5C886E97","587EE5F9350F","A0478CC39091","533CB6C723F6",
+"8FD0A4F256E9","FC00018778F7","6471A5EF2D1A","4B791BEA7BCC","5C8FF9990DA2","D01AFEEB890A","75CCB59C9BED"];
+function mfKeyBufs(){return MF_KEYS.map(function(h){return Buffer.from(h,"hex");});}
+function t55(){return {newKey:Buffer.from("20206666","hex"),oldKeys:[Buffer.from("51243648","hex"),Buffer.from("19920427","hex")]};}
 
-  // T5577 keys — identical to the official CLI defaults
-  function t55Keys() {
-    return {
-      newKey: Buffer.from("20206666", "hex"),
-      oldKeys: [Buffer.from("51243648", "hex"), Buffer.from("19920427", "hex")]
-    };
-  }
+/* ---------- storage ---------- */
+var LS="cu_cards_v1";
+function loadCards(){try{return JSON.parse(localStorage.getItem(LS)||"[]");}catch(e){return [];}}
+function saveCards(a){localStorage.setItem(LS,JSON.stringify(a));}
+function addCard(c){var a=loadCards();c.id="c"+Date.now()+Math.floor(Math.random()*1000);c.createdAt=Date.now();a.unshift(c);saveCards(a);return c;}
+function getCard(id){return loadCards().filter(function(c){return c.id===id;})[0];}
+function updateCard(id,patch){var a=loadCards();for(var i=0;i<a.length;i++){if(a[i].id===id){Object.assign(a[i],patch);}}saveCards(a);}
+function deleteCard(id){saveCards(loadCards().filter(function(c){return c.id!==id;}));}
 
-  var ultra = null;
-  var lastLf = null; // {kind:'hidprox'|'em410x', ...}
-  var busy = false;
+/* ---------- ui helpers ---------- */
+var toastT;
+function toast(msg,kind){var el=$("#toast");el.className="toast "+(kind||"")+" show";el.textContent=msg;clearTimeout(toastT);toastT=setTimeout(function(){el.className="toast "+(kind||"");},2600);}
+function banner(el,kind,msg){el.className="banner show "+kind;el.innerHTML=msg;}
+function clearB(el){el.className="banner";el.innerHTML="";}
+function busyHTML(txt){return '<div class="busyline"><span class="spin"></span><span>'+esc(txt)+'</span></div>';}
+var busy=false;
+function setBtnBusy(btn,on,label){busy=on;if(!btn)return;if(on){btn.dataset._h=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spin"></span><span>'+esc(label||"Working…")+'</span>';}else{if(btn.dataset._h)btn.innerHTML=btn.dataset._h;btn.disabled=false;}}
 
-  function setBusy(btn, on, label) {
-    busy = on;
-    if (!btn) return;
-    if (on) {
-      btn.dataset._html = btn.innerHTML;
-      btn.innerHTML = '<span class="spin"></span><span>' + (label || "Working…") + "</span>";
-      btn.disabled = true;
-    } else {
-      if (btn.dataset._html) btn.innerHTML = btn.dataset._html;
-      btn.disabled = false;
-    }
-  }
+function sheet(html){$("#sheet").innerHTML=html;$("#scrim").className="scrim show";}
+function closeSheet(){$("#scrim").className="scrim";}
+$("#scrim").addEventListener("click",function(e){if(e.target===$("#scrim"))closeSheet();});
 
-  function friendlyError(e) {
-    var m = (e && e.message) ? e.message : String(e);
-    if (/no tag|not found|timeout|no card/i.test(m)) return null; // handled as "nothing found"
-    if (/user cancel|cancelled|no device selected/i.test(m)) return "No device was selected.";
-    if (/bluetooth|gatt/i.test(m)) return "Bluetooth connection problem. Make sure the device is awake and close by, then try again. If it keeps failing, forget the device in your phone’s Bluetooth settings and reconnect.";
-    return m;
-  }
+function reveal(){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target);}});},{threshold:.08});$$(".reveal").forEach(function(el){io.observe(el);});}
 
-  // --- connection ------------------------------------------------------
-  function buildConnectButtons() {
-    var host = $("connectBtns");
-    host.innerHTML = "";
-    var hasBle = !!(navigator.bluetooth);
-    var hasSerial = !!(navigator.serial);
+function showTab(name){
+  $$(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+name);});
+  $$("#nav button").forEach(function(b){b.classList.toggle("active",b.dataset.tab===name);});
+  window.scrollTo(0,0);
+  if(name==="cards")renderCards();
+  if(name==="slots"&&ultra)loadSlots();
+  if(name==="device"&&ultra)renderDevice();
+}
+$$("#nav button").forEach(function(b){b.onclick=function(){showTab(b.dataset.tab);};});
+$$("[data-goto]").forEach(function(el){el.onclick=function(){showTab(el.dataset.goto);};});
 
-    if (hasBle) {
-      var b = document.createElement("button");
-      b.className = "big";
-      b.innerHTML = '<span class="emoji">📶</span><span>Connect over Bluetooth</span>';
-      b.onclick = function () { connect("ble", b); };
-      host.appendChild(b);
-    }
-    if (hasSerial) {
-      var u = document.createElement("button");
-      u.className = hasBle ? "sec" : "big";
-      u.style.marginTop = hasBle ? "10px" : "0";
-      u.innerHTML = '<span class="emoji">🔌</span><span>Connect over USB cable</span>';
-      u.onclick = function () { connect("serial", u); };
-      host.appendChild(u);
-    }
+function friendly(e){var m=(e&&e.message)?e.message:String(e);
+  if(/no tag|not found|timeout|no card|fail to find/i.test(m))return null;
+  if(/user cancel|cancell|no device selected|no port selected/i.test(m))return "No device selected.";
+  if(/bluetooth|gatt|network/i.test(m))return "Bluetooth problem — make sure the device is awake and nearby, then retry. If it persists, forget it in your phone’s Bluetooth settings and reconnect.";
+  return m;}
 
-    var note = $("envNote");
-    if (!hasBle && !hasSerial) {
-      banner(note, "bad",
-        "This browser can’t reach the device. On <b>iPhone</b>, open this page in the free <b>Bluefy</b> browser. On a computer, use <b>Chrome</b> or <b>Edge</b>.");
-    } else if (!hasBle && hasSerial) {
-      banner(note, "warn",
-        "USB available. For Bluetooth (and to use this on an iPhone), open the page in <b>Chrome/Edge</b> or, on iPhone, the <b>Bluefy</b> browser.");
-    } else {
-      clearBanner(note);
-    }
-  }
+/* ---------- connection ---------- */
+var ultra=null, devMode=null;
+function buildConnect(){
+  var host=$("#connectBtns");host.innerHTML="";
+  var ble=!!navigator.bluetooth, ser=!!navigator.serial;
+  if(ble){var b=document.createElement("button");b.className="big";b.innerHTML='<span>Connect over Bluetooth</span><span class="btn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></span>';b.onclick=function(){connect("ble",b);};host.appendChild(b);}
+  if(ser){var u=document.createElement("button");u.className=ble?"ghost":"big";u.style.marginTop=ble?"10px":"0";u.innerHTML='<span>Connect over USB cable</span>';u.onclick=function(){connect("serial",u);};host.appendChild(u);}
+  var n=$("#envNote");
+  if(!ble&&!ser)banner(n,"bad","This browser can’t reach the device. On <b>iPhone</b> open this page in the free <b>Bluefy</b> browser; on a computer use <b>Chrome</b> or <b>Edge</b>.");
+  else if(!ble&&ser)banner(n,"warn","USB is available here. For Bluetooth / iPhone use the <b>Bluefy</b> browser.");
+  else clearB(n);
+}
+function connect(kind,btn){
+  if(busy||!ChameleonUltra)return;setBtnBusy(btn,true,"Connecting…");clearB($("#envNote"));
+  (async function(){try{
+    ultra=new ChameleonUltra();
+    await ultra.use(kind==="ble"?new WebbleAdapter():new WebserialAdapter());
+    await ultra.connect();
+    log("connected ("+kind+")");
+    await refreshDevice();
+    $("#homeDisconnected").classList.add("hidden");$("#homeConnected").classList.remove("hidden");
+    $("#nav").classList.remove("hidden");
+    $("#status").className="status on";$("#statusText").textContent="Connected";
+    toast("Connected ✓","good");
+  }catch(e){log("connect err: "+(e&&e.message));var f=friendly(e);if(f)banner($("#envNote"),"bad",f);try{if(ultra)await ultra.disconnect();}catch(_){}ultra=null;}
+  finally{setBtnBusy(btn,false);}})();
+}
+function disconnect(){(async function(){try{if(ultra)await ultra.disconnect();}catch(e){}ultra=null;
+  $("#homeConnected").classList.add("hidden");$("#homeDisconnected").classList.remove("hidden");
+  $("#nav").classList.add("hidden");$("#status").className="status";$("#statusText").textContent="Offline";showTab("home");toast("Disconnected");})();}
+$("#disconnectBtn").onclick=disconnect;
 
-  function connect(kind, btn) {
-    if (busy) return;
-    if (!ChameleonUltra) { log("library missing"); return; }
-    setBusy(btn, true, "Connecting…");
-    clearBanner($("envNote"));
-    (async function () {
-      try {
-        ultra = new ChameleonUltra();
-        var adapter = kind === "ble" ? new WebbleAdapter() : new WebserialAdapter();
-        await ultra.use(adapter);
-        log("adapter attached: " + kind);
-        await ultra.connect();
-        log("connected");
-        await afterConnect();
-      } catch (e) {
-        log("connect error: " + (e && e.message));
-        var f = friendlyError(e);
-        if (f) banner($("envNote"), "bad", f);
-        try { if (ultra) await ultra.disconnect(); } catch (_) {}
-        ultra = null;
-      } finally {
-        setBusy(btn, false);
+async function refreshDevice(){
+  var kv=[];
+  try{kv.push(["Model",en(CU.DeviceModel||{},await ultra.cmdGetDeviceModel())||"Chameleon"]);}catch(e){}
+  try{kv.push(["Firmware","v"+(await ultra.cmdGetAppVersion())]);}catch(e){}
+  try{devMode=await ultra.cmdGetDeviceMode();kv.push(["Mode",en(DeviceMode,devMode)||String(devMode)]);}catch(e){}
+  try{var a=await ultra.cmdSlotGetActive();var s=en(Slot,a);kv.push(["Active slot",s?s.replace("SLOT_","#"):String(a+1)]);}catch(e){}
+  try{var b=await ultra.cmdGetBatteryInfo();if(b)kv.push(["Battery",(b.level!=null?b.level+"% ":"")+(b.voltage?"("+b.voltage+" mV)":"")]);}catch(e){}
+  $("#deviceKV").innerHTML=kv.map(function(p){return '<div class="kv"><span class="k">'+p[0]+'</span><span class="v">'+esc(p[1])+'</span></div>';}).join("");
+  $("#modeToggle").textContent=(en(DeviceMode,devMode)==="READER")?"Switch to Emulator":"Switch to Reader";
+}
+$("#refreshDev").onclick=function(){refreshDevice().then(function(){toast("Refreshed");});};
+$("#modeToggle").onclick=function(){(async function(){try{var want=(en(DeviceMode,devMode)==="READER")?DeviceMode.TAG:DeviceMode.READER;await ultra.cmdChangeDeviceMode(want);await refreshDevice();toast("Mode changed","good");}catch(e){toast("Couldn’t change mode","bad");}})();};
+
+async function ensureReader(){try{if(ultra.assureDeviceMode)await ultra.assureDeviceMode(DeviceMode.READER);else await ultra.cmdChangeDeviceMode(DeviceMode.READER);devMode=DeviceMode.READER;}catch(e){log("mode warn "+(e&&e.message));}}
+
+/* ---------- READ ---------- */
+var lastRead=null;   // {name?, freq, kind, ...}
+var lastMf=null;     // classic dump staging
+
+function readCard(){
+  if(busy||!ultra)return;var btn=$("#readBtn");setBtnBusy(btn,true,"Scanning…");
+  clearB($("#readBanner"));$("#readResult").innerHTML="";$("#mfBox").classList.add("hidden");
+  $("#readBusy").innerHTML=busyHTML("Energising the antenna…");lastRead=null;
+  (async function(){try{
+    await ensureReader();var out=[];
+    try{var h=await ultra.cmdHidProxScan();if(h){var fmt=en(HidProxFormat,h.format)||("fmt "+h.format);
+      out.push({ok:true,title:"HID Prox",sub:"125 kHz",rows:[["Format",fmt],["Facility code",h.fc],["Card number",h.cn]]});
+      lastRead={freq:"LF",kind:"hidprox",hidprox:{format:h.format,fc:h.fc,cn:h.cn},label:"HID "+h.fc+"/"+h.cn};}}catch(e){var a=friendly(e);if(a)log("hid: "+a);}
+    try{var em=await ultra.cmdEm410xScan();if(em&&em.id){var id=em.id.toString("hex").toUpperCase();
+      out.push({ok:true,title:"EM410x fob",sub:"125 kHz",rows:[["ID",id]]});
+      lastRead={freq:"LF",kind:"em410x",em410x:{id:em.id.toString("hex")},label:"EM410x "+id};}}catch(e){var b2=friendly(e);if(b2)log("em: "+b2);}
+    try{if(ultra.cmdIoProxScan){var io=await ultra.cmdIoProxScan();if(io){var raw=io.raw?io.raw.toString("hex").toUpperCase():"";
+      out.push({ok:true,title:"ioProx",sub:"125 kHz",rows:[["Facility",io.fc],["Card",io.cn]]});
+      lastRead={freq:"LF",kind:"ioprox",ioprox:{fc:io.fc,cn:io.cn,ver:io.ver,raw:raw},label:"ioProx "+io.fc+"/"+io.cn};}}}catch(e){var c2=friendly(e);if(c2)log("io: "+c2);}
+    // HF
+    var hf=null;try{var arr=await ultra.cmdHf14aScan();if(arr&&arr.length)hf=arr[0];}catch(e){var d2=friendly(e);if(d2)log("hf: "+d2);}
+    if(hf){
+      var uid=hf.uid.toString("hex").toUpperCase(),sak=hf.sak.toString("hex").toUpperCase(),atqa=hf.atqa.toString("hex").toUpperCase(),ats=hf.ats?hf.ats.toString("hex").toUpperCase():"";
+      var secure=/20/.test(sak);var isClassic=false;try{isClassic=await ultra.cmdMf1IsSupport();}catch(e){}
+      var rows=[["UID",uid],["SAK",sak],["ATQA",atqa]];if(ats)rows.push(["ATS",ats]);
+      if(isClassic){var size=sak==="18"?"4K":sak==="09"?"Mini":"1K";
+        out.push({ok:true,title:"MIFARE Classic "+size,sub:"13.56 MHz",rows:rows,note:"Use “Recover keys & dump” below to copy it."});
+        lastMf={uid:uid,atqa:atqa,sak:sak,size:size};$("#mfBox").classList.remove("hidden");$("#mfDump").classList.add("hidden");$("#mfSaveBtn").classList.add("hidden");clearB($("#mfBanner"));
+      }else if(secure){out.push({ok:false,secure:true,title:"Encrypted card",sub:"DESFire / SEOS / MIFARE Plus",rows:rows,note:"This type is designed to be un-clonable."});}
+      else{var ul=null;try{if(ultra.mfuDetectTagType){ul=await ultra.mfuDetectTagType();}}catch(e){}
+        if(ul!=null){var uln=en(CU.NxpMfuType||{},ul)||"Ultralight / NTAG";
+          out.push({ok:true,title:uln.replace(/_/g," "),sub:"13.56 MHz",rows:rows,note:"Ultralight/NTAG — can be saved and emulated."});
+          lastRead={freq:"HF",kind:"ultralight",ul:{tagType:ul,uid:uid},label:uln.replace(/_/g," ")};
+        } else {out.push({ok:false,title:"HF card",sub:"13.56 MHz",rows:rows,note:"Detected, but this type can’t be copied here."});}
       }
-    })();
-  }
-
-  async function afterConnect() {
-    // device info
-    var info = [];
-    try { info.push(["Firmware", "v" + (await ultra.cmdGetAppVersion())]); } catch (e) {}
-    try {
-      var m = await ultra.cmdGetDeviceMode();
-      info.push(["Mode", enumName(DeviceMode, m) || String(m)]);
-    } catch (e) {}
-    try {
-      var a = await ultra.cmdSlotGetActive();
-      var sn = enumName(Slot || {}, a);
-      info.push(["Active slot", sn ? sn.replace("SLOT_", "#") : String(a + 1)]);
-    } catch (e) {}
-    var dv = $("devinfo");
-    dv.innerHTML = info.map(function (p) { return "<span>" + p[0] + ": <b>" + p[1] + "</b></span>"; }).join("");
-
-    $("status").className = "pill on";
-    $("status").textContent = "Connected";
-    $("connectCard").classList.add("hidden");
-    $("deviceCard").classList.remove("hidden");
-    $("tabs").classList.remove("hidden");
-    showTab("read");
-  }
-
-  function disconnect() {
-    (async function () {
-      try { if (ultra) await ultra.disconnect(); } catch (e) {}
-      ultra = null; lastLf = null;
-      $("status").className = "pill off"; $("status").textContent = "Not connected";
-      $("deviceCard").classList.add("hidden");
-      $("tabs").classList.add("hidden");
-      ["read", "clone", "slots"].forEach(function (t) { $("tab-" + t).classList.add("hidden"); });
-      $("connectCard").classList.remove("hidden");
-      $("readResult").innerHTML = ""; clearBanner($("readBanner"));
-      updateCloneSource();
-      log("disconnected");
-    })();
-  }
-
-  async function ensureReader() {
-    try {
-      if (ultra.assureDeviceMode) await ultra.assureDeviceMode(DeviceMode.READER);
-      else await ultra.cmdChangeDeviceMode(DeviceMode.READER);
-    } catch (e) { log("mode set warn: " + (e && e.message)); }
-  }
-
-  // --- READ ------------------------------------------------------------
-  function readCard() {
-    if (busy || !ultra) return;
-    var btn = $("readBtn");
-    setBusy(btn, true, "Reading…");
-    clearBanner($("readBanner"));
-    $("readResult").innerHTML = "";
-    (async function () {
-      try {
-        await ensureReader();
-        var out = [];
-
-        // LF: HID Prox
-        try {
-          var h = await ultra.cmdHidProxScan();
-          if (h) {
-            var fmt = enumName(HidProxFormat, h.format) || ("fmt " + h.format);
-            out.push({ clonable: true, kind: "hidprox", title: "HID Prox (125 kHz)",
-              rows: [["Format", fmt], ["Facility code", h.fc], ["Card number", h.cn]] });
-            lastLf = { kind: "hidprox", fc: h.fc, cn: h.cn, format: h.format, label: "HID Prox FC " + h.fc + " / CN " + h.cn };
-          }
-        } catch (e) { var f1 = friendlyError(e); if (f1) log("hidprox: " + f1); }
-
-        // LF: EM410x
-        try {
-          var em = await ultra.cmdEm410xScan();
-          if (em && em.id) {
-            var id = em.id.toString("hex").toUpperCase();
-            out.push({ clonable: true, kind: "em410x", title: "EM410x fob (125 kHz)",
-              rows: [["ID", id]] });
-            lastLf = { kind: "em410x", id: em.id.toString("hex"), label: "EM410x " + id };
-          }
-        } catch (e) { var f2 = friendlyError(e); if (f2) log("em410x: " + f2); }
-
-        // HF: ISO14443-A
-        try {
-          var arr = await ultra.cmdHf14aScan();
-          if (arr && arr.length) {
-            var c = arr[0];
-            var uid = c.uid.toString("hex").toUpperCase();
-            var sak = c.sak.toString("hex").toUpperCase();
-            var atqa = c.atqa.toString("hex").toUpperCase();
-            var secure = /^20$/.test(sak); // ISO14443-4 => DESFire/SEOS/Plus — not clonable
-            out.push({ clonable: false, secure: secure, kind: "hf",
-              title: "High-frequency card (13.56 MHz)",
-              rows: [["UID", uid], ["SAK", sak], ["ATQA", atqa]] });
-          }
-        } catch (e) { var f3 = friendlyError(e); if (f3) log("hf14a: " + f3); }
-
-        renderRead(out);
-      } catch (e) {
-        var f = friendlyError(e);
-        banner($("readBanner"), "bad", f || "Something went wrong — see the log.");
-        log("read error: " + (e && e.message));
-      } finally {
-        setBusy(btn, false);
-        updateCloneSource();
-      }
-    })();
-  }
-
-  function renderRead(out) {
-    var host = $("readResult");
-    if (!out.length) {
-      banner($("readBanner"), "warn",
-        "No card detected. Make sure it’s pressed flat on the far end of the device and slide it slowly, then tap Read again.");
-      return;
     }
-    var html = "";
-    out.forEach(function (t) {
-      var cls = t.clonable ? "tag good" : "tag block";
-      var icon = t.clonable ? "✅" : (t.secure ? "🔒" : "ℹ️");
-      html += '<div class="' + cls + '"><div class="name">' + icon + " " + t.title + "</div>";
-      t.rows.forEach(function (r) {
-        html += '<div class="kv"><span>' + r[0] + '</span><span>' + r[1] + "</span></div>";
-      });
-      if (t.clonable) html += '<div class="note">This card can be copied — go to the Clone tab.</div>';
-      else if (t.secure) html += '<div class="note">Encrypted card (DESFire / SEOS / MIFARE&nbsp;Plus). This type is designed to be un-clonable.</div>';
-      else html += '<div class="note">The device can see this card but can’t copy this type.</div>';
-      html += "</div>";
-    });
-    host.innerHTML = html;
-  }
-
-  // --- CLONE -----------------------------------------------------------
-  function updateCloneSource() {
-    var el = $("cloneSource");
-    var btn = $("cloneBtn");
-    if (lastLf) {
-      el.innerHTML = '<div class="banner good show">Ready to copy: <b>' + lastLf.label + "</b></div>";
-      btn.disabled = false;
-    } else {
-      el.innerHTML = '<div class="banner warn show">No 125 kHz card read yet. Read one on the Read tab first.</div>';
-      btn.disabled = true;
-    }
-  }
-
-  function cloneToBlank() {
-    if (busy || !ultra || !lastLf) return;
-    var btn = $("cloneBtn");
-    setBusy(btn, true, "Writing…");
-    clearBanner($("cloneBanner"));
-    (async function () {
-      try {
-        await ensureReader();
-        var k = t55Keys();
-        if (lastLf.kind === "hidprox") {
-          await ultra.cmdHidProxWriteToT55xx(
-            { format: lastLf.format, fc: lastLf.fc, cn: lastLf.cn }, k.newKey, k.oldKeys);
-          log("hidprox written; verifying…");
-          var v = await ultra.cmdHidProxScan();
-          if (v && v.fc === lastLf.fc && v.cn === lastLf.cn) {
-            banner($("cloneBanner"), "good",
-              "✅ Done! The blank now reads <b>FC " + v.fc + " / CN " + v.cn + "</b> — identical to the original. Test it at the real reader.");
-          } else {
-            banner($("cloneBanner"), "warn",
-              "Write finished, but the read-back didn’t match. Re-seat the blank and try again.");
-          }
-        } else if (lastLf.kind === "em410x") {
-          await ultra.cmdEm410xWriteToT55xx(Buffer.from(lastLf.id, "hex"), k.newKey, k.oldKeys);
-          log("em410x written; verifying…");
-          var v2 = await ultra.cmdEm410xScan();
-          var got = v2 && v2.id ? v2.id.toString("hex") : "";
-          if (got === lastLf.id) {
-            banner($("cloneBanner"), "good",
-              "✅ Done! The blank now reads <b>" + got.toUpperCase() + "</b> — identical to the original. Test it at the real reader.");
-          } else {
-            banner($("cloneBanner"), "warn",
-              "Write finished, but the read-back didn’t match. Re-seat the blank and try again.");
-          }
-        }
-      } catch (e) {
-        var f = friendlyError(e);
-        if (f === null) banner($("cloneBanner"), "bad",
-          "No blank detected during the write. Make sure a <b>T5577</b> blank is held still on the device, then try again.");
-        else banner($("cloneBanner"), "bad", f);
-        log("clone error: " + (e && e.message));
-      } finally {
-        setBusy(btn, false);
-      }
-    })();
-  }
-
-  // --- SLOTS -----------------------------------------------------------
-  function loadSlots() {
-    if (busy || !ultra) return;
-    var btn = $("loadSlotsBtn");
-    setBusy(btn, true, "Loading…");
-    (async function () {
-      try {
-        var info = await ultra.cmdSlotGetInfo();     // [{hfTagType, lfTagType} x8]
-        var active = await ultra.cmdSlotGetActive();  // Slot
-        var enabled = [];
-        try { enabled = await ultra.cmdSlotGetIsEnable(); } catch (e) {}
-        renderSlots(info, active, enabled);
-      } catch (e) {
-        $("slotsResult").innerHTML = '<div class="banner bad show">Could not read slots — see the log.</div>';
-        log("slots error: " + (e && e.message));
-      } finally {
-        setBusy(btn, false);
-      }
-    })();
-  }
-
-  function typeName(v) {
-    var n = enumName(TagType, v);
-    if (!n || /none|undefined|^0$/i.test(n)) return null;
-    return n.replace(/_/g, " ");
-  }
-
-  function renderSlots(info, active, enabled) {
-    var host = $("slotsResult");
-    var slotVals = Slot ? Object.keys(Slot).filter(function (k) { return /^SLOT_/.test(k); })
-      .map(function (k) { return Slot[k]; }) : [0,1,2,3,4,5,6,7];
-    var html = "";
-    for (var i = 0; i < info.length; i++) {
-      var it = info[i] || {};
-      var hf = typeName(it.hfTagType);
-      var lf = typeName(it.lfTagType);
-      var en = enabled[i] || { hf: !!hf, lf: !!lf };
-      var parts = [];
-      if (hf && en.hf) parts.push("HF: " + hf);
-      if (lf && en.lf) parts.push("LF: " + lf);
-      var desc = parts.length ? parts.join("  •  ") : "empty";
-      var isActive = (active === slotVals[i]);
-      html += '<div class="slot' + (isActive ? " active" : "") + '">' +
-        '<div class="si"><b>Slot ' + (i + 1) + '</b><span class="types">' + desc + "</span></div>" +
-        (isActive ? '<span class="activebadge">● ACTIVE</span>'
-                  : '<button class="sec" data-slot="' + i + '">Use</button>') +
-        "</div>";
-    }
-    host.innerHTML = html;
-    Array.prototype.forEach.call(host.querySelectorAll("button[data-slot]"), function (b) {
-      b.onclick = function () { setActiveSlot(parseInt(b.dataset.slot, 10)); };
-    });
-  }
-
-  function setActiveSlot(i) {
-    if (busy || !ultra) return;
-    (async function () {
-      try {
-        var slotVals = Slot ? Object.keys(Slot).filter(function (k) { return /^SLOT_/.test(k); })
-          .map(function (k) { return Slot[k]; }) : [0,1,2,3,4,5,6,7];
-        await ultra.cmdSlotSetActive(slotVals[i]);
-        log("active slot -> " + (i + 1));
-        loadSlots();
-      } catch (e) { log("set active error: " + (e && e.message)); }
-    })();
-  }
-
-  // --- tabs ------------------------------------------------------------
-  function showTab(name) {
-    ["read", "clone", "slots"].forEach(function (t) {
-      $("tab-" + t).classList.toggle("hidden", t !== name);
-    });
-    Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) {
-      b.classList.toggle("active", b.dataset.tab === name);
-    });
-    if (name === "clone") updateCloneSource();
-    if (name === "slots" && !$("slotsResult").innerHTML) loadSlots();
-  }
-
-  // --- wire up ---------------------------------------------------------
-  buildConnectButtons();
-  $("disconnectBtn").onclick = disconnect;
-  $("readBtn").onclick = readCard;
-  $("cloneBtn").onclick = cloneToBlank;
-  $("loadSlotsBtn").onclick = loadSlots;
-  Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function (b) {
-    b.onclick = function () { showTab(b.dataset.tab); };
+    renderRead(out);
+  }catch(e){var f=friendly(e);banner($("#readBanner"),"bad",f||"Something went wrong — see the log.");log("read err "+(e&&e.message));}
+  finally{setBtnBusy(btn,false);$("#readBusy").innerHTML="";}})();
+}
+function renderRead(out){
+  var host=$("#readResult");
+  if(!out.length){banner($("#readBanner"),"warn","No card detected. Press it flat on the far end and slide it slowly, then scan again.");return;}
+  var html="";
+  out.forEach(function(t){
+    var chip=t.ok?'<span class="chip good">Copyable</span>':(t.secure?'<span class="chip warn">Locked</span>':'<span class="chip">Read only</span>');
+    html+='<div class="shell" style="margin-top:12px;"><div class="core">';
+    html+='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;"><div><b style="font-size:16px;">'+(t.ok?'✅ ':(t.secure?'🔒 ':'ℹ️ '))+esc(t.title)+'</b><div style="font-size:12px;color:var(--muted);">'+esc(t.sub)+'</div></div>'+chip+'</div>';
+    t.rows.forEach(function(r){html+='<div class="kv"><span class="k">'+esc(r[0])+'</span><span class="v mono">'+esc(r[1])+'</span></div>';});
+    if(t.note)html+='<p class="hint">'+t.note+'</p>';
+    html+='</div></div>';
   });
-  updateCloneSource();
-  log("ready; lib " + (CU ? "loaded" : "MISSING"));
+  host.innerHTML=html;
+  if(lastRead){
+    host.innerHTML+='<button id="saveReadBtn" style="margin-top:14px;"><span>Save to my cards</span><span class="btn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-11"/></svg></span></button>';
+    $("#saveReadBtn").onclick=function(){promptSave(lastRead);};
+  }
+}
+$("#readBtn").onclick=readCard;
+
+/* MIFARE dump */
+function mfDump(){
+  if(busy||!ultra||!lastMf)return;var btn=$("#mfDumpBtn");setBtnBusy(btn,true,"Reading…");clearB($("#mfBanner"));
+  var sectors=lastMf.size==="4K"?40:lastMf.size==="Mini"?5:16;
+  $("#mfBusy").innerHTML=busyHTML("Trying keys on "+sectors+" sectors…");
+  (async function(){try{
+    await ensureReader();var keys=mfKeyBufs();var blocks=[];var okCount=0,total=0;
+    for(var s=0;s<sectors;s++){
+      $("#mfBusy").innerHTML=busyHTML("Sector "+(s+1)+" / "+sectors+"…");
+      var blocksInSector=(s<32)?4:16;var base=(s<32)?s*4:128+(s-32)*16;
+      var res=null;try{res=await ultra.mf1ReadSectorByKeys(s,keys);}catch(e){}
+      for(var bI=0;bI<blocksInSector;bI++){total++;
+        var hex="--------------------------------";
+        if(res&&res.data){var slice=res.data.subarray?res.data.subarray(bI*16,bI*16+16):res.data.slice(bI*16,bI*16+16);
+          if(slice&&slice.length===16&&(!res.success||res.success[bI]!==false)){hex=slice.toString("hex").toUpperCase();okCount++;}}
+        blocks.push(hex);
+      }
+    }
+    var dumpHex=blocks.join("");var pretty="";for(var i=0;i<blocks.length;i++){pretty+=String(i).padStart(3," ")+"  "+blocks[i].replace(/(..)/g,"$1 ").trim()+"\n";}
+    $("#mfDump").textContent=pretty;$("#mfDump").classList.remove("hidden");
+    lastMf.blocks=blocks;lastMf.dumpHex=dumpHex;
+    if(okCount===total)banner($("#mfBanner"),"good","✅ Full card read — all "+total+" blocks recovered.");
+    else if(okCount>0)banner($("#mfBanner"),"warn","Read "+okCount+" of "+total+" blocks. Some sectors use non-default keys (shown as dashes). What’s read can still be saved/cloned.");
+    else banner($("#mfBanner"),"bad","Couldn’t unlock any sector with the common keys — this card uses custom keys.");
+    if(okCount>0){$("#mfSaveBtn").classList.remove("hidden");}
+  }catch(e){var f=friendly(e);banner($("#mfBanner"),"bad",f||"Read failed — see log.");log("mfdump "+(e&&e.message));}
+  finally{setBtnBusy(btn,false);$("#mfBusy").innerHTML="";}})();
+}
+$("#mfDumpBtn").onclick=mfDump;
+$("#mfSaveBtn").onclick=function(){promptSave({freq:"HF",kind:"mfclassic",mfclassic:{uid:lastMf.uid,atqa:lastMf.atqa,sak:lastMf.sak,size:lastMf.size,blocks:lastMf.blocks},label:"MIFARE "+lastMf.size+" "+lastMf.uid});};
+
+/* ---------- SAVE / CARDS ---------- */
+function promptSave(card){
+  var def=card.label||"My card";
+  sheet('<h3>Name this card</h3><p>Give it something you’ll recognise.</p><input id="cn" value="'+esc(def)+'" placeholder="e.g. Office door"><div class="row"><button class="ghost" id="cnCancel">Cancel</button><button id="cnOk">Save</button></div>');
+  $("#cn").focus();$("#cn").select();
+  $("#cnCancel").onclick=closeSheet;
+  $("#cnOk").onclick=function(){var name=$("#cn").value.trim()||def;var c=Object.assign({},card);c.name=name;delete c.label;addCard(c);closeSheet();toast("Saved “"+name+"” ✓","good");};
+}
+function kindLabel(c){return {hidprox:"HID Prox",em410x:"EM410x",ioprox:"ioProx",mfclassic:"MIFARE Classic",ultralight:"Ultralight/NTAG"}[c.kind]||c.kind;}
+function kindSub(c){
+  if(c.kind==="hidprox")return "FC "+c.hidprox.fc+" · CN "+c.hidprox.cn;
+  if(c.kind==="em410x")return (c.em410x.id||"").toUpperCase();
+  if(c.kind==="ioprox")return "FC "+c.ioprox.fc+" · CN "+c.ioprox.cn;
+  if(c.kind==="mfclassic")return c.mfclassic.size+" · UID "+c.mfclassic.uid;
+  if(c.kind==="ultralight")return "UID "+(c.ul?c.ul.uid:"");
+  return "";
+}
+function renderCards(){
+  var a=loadCards();var host=$("#cardsList");
+  if(!a.length){host.innerHTML='<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg><div>No saved cards yet.<br>Read a card, then tap “Save to my cards”.</div></div>';return;}
+  host.innerHTML=a.map(function(c){
+    return '<div class="cardItem" data-id="'+c.id+'"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></div>'+
+      '<div class="meta"><b>'+esc(c.name)+'</b><span>'+esc(kindLabel(c))+' · '+esc(kindSub(c))+'</span></div>'+
+      '<div class="go"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></div></div>';
+  }).join("");
+  $$(".cardItem",host).forEach(function(el){el.onclick=function(){openCard(el.dataset.id);};});
+}
+function openCard(id){
+  var c=getCard(id);if(!c)return;
+  var canBlank=(c.freq==="LF"&&/hidprox|em410x|ioprox/.test(c.kind))||(c.kind==="mfclassic");
+  var blankLabel=c.kind==="mfclassic"?"Write to magic card":"Write to blank card";
+  var h='<h3>'+esc(c.name)+'</h3><p>'+esc(kindLabel(c))+' · '+esc(kindSub(c))+'</p>';
+  h+='<button id="acWrite" '+(canBlank?'':'disabled')+'><span>'+blankLabel+'</span><span class="btn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>';
+  h+='<button class="ghost" id="acSlot" style="margin-top:10px;">Load onto a slot (emulate)</button>';
+  h+='<div class="row" style="margin-top:10px;"><button class="ghost" id="acRename">Rename</button><button class="ghost" id="acDel" style="color:var(--bad)">Delete</button></div>';
+  h+='<div class="banner" id="acBanner"></div><div id="acBusy"></div>';
+  if(!canBlank)h+='<p class="hint">This type can’t be written to a blank, but you can still emulate it from a slot.</p>';
+  h+='<button class="ghost" id="acClose" style="margin-top:12px;">Close</button>';
+  sheet(h);
+  $("#acClose").onclick=closeSheet;
+  $("#acDel").onclick=function(){deleteCard(id);closeSheet();renderCards();toast("Deleted");};
+  $("#acRename").onclick=function(){var n=prompt("New name:",c.name);if(n){updateCard(id,{name:n.trim()});closeSheet();renderCards();toast("Renamed");}};
+  $("#acWrite").onclick=function(){writeToBlank(c,$("#acWrite"));};
+  $("#acSlot").onclick=function(){chooseSlotFor(c);};
+}
+
+/* ---------- WRITE TO BLANK (clone) ---------- */
+function writeToBlank(c,btn){
+  if(busy||!ultra)return;setBtnBusy(btn,true,"Writing…");var bn=$("#acBanner");clearB(bn);
+  (async function(){try{
+    await ensureReader();var k=t55();
+    if(c.kind==="hidprox"){await ultra.cmdHidProxWriteToT55xx({format:c.hidprox.format,fc:c.hidprox.fc,cn:c.hidprox.cn},k.newKey,k.oldKeys);
+      var v=await ultra.cmdHidProxScan();if(v&&v.fc===c.hidprox.fc&&v.cn===c.hidprox.cn)banner(bn,"good","✅ Copied! Blank now reads FC "+v.fc+" / CN "+v.cn+". Test it at the reader.");else banner(bn,"warn","Written, but read-back didn’t match. Re-seat the blank and retry.");}
+    else if(c.kind==="em410x"){await ultra.cmdEm410xWriteToT55xx(Buffer.from(c.em410x.id,"hex"),k.newKey,k.oldKeys);
+      var v2=await ultra.cmdEm410xScan();var got=v2&&v2.id?v2.id.toString("hex"):"";if(got===c.em410x.id)banner(bn,"good","✅ Copied! Blank now reads "+got.toUpperCase()+". Test it at the reader.");else banner(bn,"warn","Written, but read-back didn’t match. Re-seat the blank and retry.");}
+    else if(c.kind==="ioprox"&&ultra.cmdIoProxWriteToT55xx){await ultra.cmdIoProxWriteToT55xx({fc:c.ioprox.fc,cn:c.ioprox.cn},k.newKey,k.oldKeys);banner(bn,"good","✅ ioProx written to the blank. Test it at the reader.");}
+    else if(c.kind==="mfclassic"){
+      if(!ultra.mf1Gen1aWriteBlocks){banner(bn,"bad","This firmware/library can’t write magic cards here.");}
+      else{var blocks=c.mfclassic.blocks||[];var n=blocks.length;
+        var full=Buffer.from(blocks.map(function(b){return /^[0-9A-Fa-f]{32}$/.test(b)?b:"00000000000000000000000000000000";}).join(""),"hex");
+        await ultra.mf1Gen1aWriteBlocks(0,full);banner(bn,"good","✅ Wrote "+n+" blocks onto the magic card. (Blocks with unknown keys were written as zeros.) Test it at the reader.");}
+    }
+  }catch(e){var f=friendly(e);if(f===null)banner(bn,"bad","No blank detected. Hold a <b>"+(c.kind==="mfclassic"?"magic":"T5577")+"</b> card still on the device and retry.");else banner(bn,"bad",f);log("write "+(e&&e.message));}
+  finally{setBtnBusy(btn,false);}})();
+}
+
+/* ---------- LOAD TO SLOT (emulate) ---------- */
+function chooseSlotFor(c){
+  (async function(){
+    var info=[];try{info=await ultra.cmdSlotGetInfo();}catch(e){}
+    var opts="";for(var i=0;i<8;i++){var it=info[i]||{};var hf=typeName(it.hfTagType),lf=typeName(it.lfTagType);var d=[hf,lf].filter(Boolean).join(", ")||"empty";opts+='<option value="'+i+'">Slot '+(i+1)+' — '+esc(d)+'</option>';}
+    var h='<h3>Emulate “'+esc(c.name)+'”</h3><p>Choose which slot to load it into. This overwrites that slot’s '+(c.freq)+' side.</p>';
+    h+='<label class="fl">Slot</label><select id="slotSel">'+opts+'</select>';
+    h+='<button id="doEmu"><span>Load &amp; activate</span></button><div class="banner" id="emuBanner"></div><div id="emuBusy"></div>';
+    h+='<button class="ghost" id="emuClose" style="margin-top:10px;">Cancel</button>';
+    sheet(h);$("#emuClose").onclick=closeSheet;
+    $("#doEmu").onclick=function(){emulateToSlot(c,parseInt($("#slotSel").value,10),$("#doEmu"));};
+  })();
+}
+function emulateToSlot(c,slotIdx,btn){
+  if(busy||!ultra)return;setBtnBusy(btn,true,"Loading…");var bn=$("#emuBanner");clearB(bn);
+  (async function(){try{
+    var slot=slotVals[slotIdx];
+    if(c.kind==="hidprox"){await ultra.cmdSlotChangeTagType(slot,TagType.HIDProx);await ultra.cmdSlotSetEnable(slot,FreqType.LF,true);await ultra.cmdSlotSetActive(slot);await ultra.cmdHidProxSetEmu({format:c.hidprox.format,fc:c.hidprox.fc,cn:c.hidprox.cn});}
+    else if(c.kind==="em410x"){await ultra.cmdSlotChangeTagType(slot,TagType.EM410X);await ultra.cmdSlotSetEnable(slot,FreqType.LF,true);await ultra.cmdSlotSetActive(slot);await ultra.cmdEm410xSetEmuId(Buffer.from(c.em410x.id,"hex"));}
+    else if(c.kind==="ioprox"&&ultra.cmdIoProxSetEmu){await ultra.cmdSlotChangeTagType(slot,TagType.ioProx);await ultra.cmdSlotSetEnable(slot,FreqType.LF,true);await ultra.cmdSlotSetActive(slot);await ultra.cmdIoProxSetEmu({fc:c.ioprox.fc,cn:c.ioprox.cn});}
+    else if(c.kind==="mfclassic"){var tt=c.mfclassic.size==="4K"?TagType.MIFARE_4096:c.mfclassic.size==="Mini"?TagType.MIFARE_Mini:TagType.MIFARE_1024;
+      await ultra.cmdSlotChangeTagType(slot,tt);await ultra.cmdSlotSetEnable(slot,FreqType.HF,true);await ultra.cmdSlotSetActive(slot);
+      await ultra.cmdHf14aSetAntiCollData({uid:Buffer.from(c.mfclassic.uid,"hex"),atqa:Buffer.from(c.mfclassic.atqa,"hex"),sak:Buffer.from(c.mfclassic.sak,"hex")});
+      var blocks=c.mfclassic.blocks||[];var full=Buffer.from(blocks.map(function(b){return /^[0-9A-Fa-f]{32}$/.test(b)?b:"00000000000000000000000000000000";}).join(""),"hex");
+      if(full.length)await ultra.cmdMf1EmuWriteBlock(0,full);}
+    else{banner(bn,"bad","This card type can’t be emulated here.");setBtnBusy(btn,false);return;}
+    try{await ultra.cmdSlotSaveSettings();}catch(e){}
+    try{await ultra.cmdChangeDeviceMode(DeviceMode.TAG);devMode=DeviceMode.TAG;}catch(e){}
+    banner(bn,"good","✅ Loaded into Slot "+(slotIdx+1)+" and activated. The Chameleon is now in Emulator mode — tap it at the reader.");
+    toast("Emulating from Slot "+(slotIdx+1),"good");
+  }catch(e){var f=friendly(e);banner(bn,"bad",f||"Couldn’t load the slot — see log.");log("emu "+(e&&e.message));}
+  finally{setBtnBusy(btn,false);}})();
+}
+
+/* ---------- SLOTS ---------- */
+function typeName(v){var n=en(TagType,v);if(!n||/UNDEFINED|^0$/i.test(n)||v===0||v==null)return null;return n.replace(/_/g," ");}
+function loadSlots(){
+  if(busy||!ultra)return;$("#slotsBusy").innerHTML=busyHTML("Reading slots…");
+  (async function(){try{
+    var info=await ultra.cmdSlotGetInfo();var active=await ultra.cmdSlotGetActive();var en2=[];try{en2=await ultra.cmdSlotGetIsEnable();}catch(e){}
+    var names=[];try{names=await ultra.cmdSlotGetFreqNames();}catch(e){}
+    var html="";for(var i=0;i<info.length;i++){var it=info[i]||{};var hf=typeName(it.hfTagType),lf=typeName(it.lfTagType);
+      var parts=[];if(hf)parts.push("HF: "+hf);if(lf)parts.push("LF: "+lf);var desc=parts.join("  •  ")||"empty";
+      var isA=(active===slotVals[i]);
+      html+='<div class="slot'+(isA?" active":"")+'" data-i="'+i+'"><div class="num">'+(i+1)+'</div><div class="si"><b>Slot '+(i+1)+(isA?' · active':'')+'</b><span>'+esc(desc)+'</span></div>'+
+        (isA?'<span class="chip good">● live</span>':'<button class="ghost sm" data-use="'+i+'" style="width:auto;">Use</button>')+'</div>';
+    }
+    $("#slotsList").innerHTML=html;
+    $$("#slotsList [data-use]").forEach(function(b){b.onclick=function(ev){ev.stopPropagation();setActive(parseInt(b.dataset.use,10));};});
+  }catch(e){$("#slotsList").innerHTML='<div class="banner bad show">Couldn’t read slots — see log.</div>';log("slots "+(e&&e.message));}
+  finally{$("#slotsBusy").innerHTML="";}})();
+}
+function setActive(i){(async function(){try{await ultra.cmdSlotSetActive(slotVals[i]);toast("Slot "+(i+1)+" active","good");loadSlots();refreshDevice();}catch(e){toast("Failed","bad");}})();}
+$("#refreshSlots").onclick=loadSlots;
+$("#saveSlotsBtn").onclick=function(){(async function(){try{await ultra.cmdSlotSaveSettings();toast("Saved to device ✓","good");}catch(e){toast("Save failed","bad");}})();};
+
+/* ---------- DEVICE / SETTINGS ---------- */
+function renderDevice(){
+  var h='';
+  h+='<div class="shell"><div class="core" id="dvInfo">'+busyHTML("Loading…")+'</div></div>';
+  h+='<h2 class="sec">Appearance & buttons</h2><div class="shell"><div class="core" id="dvSettings">'+busyHTML("Loading…")+'</div></div>';
+  h+='<h2 class="sec">Bluetooth</h2><div class="shell"><div class="core" id="dvBle">'+busyHTML("Loading…")+'</div></div>';
+  h+='<h2 class="sec">Maintenance</h2><div class="shell"><div class="core"><button class="ghost" id="dvReset" style="color:var(--warn)">Reset settings to default</button><button class="ghost" id="dvWipe" style="margin-top:10px;color:var(--bad)">Factory wipe (erase all slots)</button><p class="hint">Firmware updates are best done from the desktop tool — ask in chat.</p></div></div>';
+  $("#devicePanels").innerHTML=h;
+  (async function(){
+    var info=[];
+    try{info.push(["Model",en(CU.DeviceModel||{},await ultra.cmdGetDeviceModel())||"Chameleon Ultra"]);}catch(e){}
+    try{info.push(["Firmware","v"+(await ultra.cmdGetAppVersion())]);}catch(e){}
+    try{info.push(["Chip ID",(await ultra.cmdGetDeviceChipId())]);}catch(e){}
+    try{var ad=await ultra.cmdBleGetAddress();info.push(["Bluetooth address",ad]);}catch(e){}
+    try{var b=await ultra.cmdGetBatteryInfoEx?await ultra.cmdGetBatteryInfoEx():await ultra.cmdGetBatteryInfo();if(b){info.push(["Battery",(b.level!=null?b.level+"%":"")+(b.voltage?" · "+b.voltage+" mV":"")]);if(b.condition!=null)info.push(["Battery health",en(CU.BatteryCondition||{},b.condition)||String(b.condition)]);}}catch(e){}
+    $("#dvInfo").innerHTML=info.map(function(p){return '<div class="kv"><span class="k">'+p[0]+'</span><span class="v mono">'+esc(p[1])+'</span></div>';}).join("")||'<p class="hint">No info available.</p>';
+  })();
+  (async function(){
+    var h2='';
+    try{var am=await ultra.cmdGetAnimationMode();var names=AnimationMode?Object.keys(AnimationMode).filter(function(k){return isNaN(+k);}):[];
+      h2+='<label class="fl">Startup animation</label><select id="animSel">'+names.map(function(n){return '<option value="'+AnimationMode[n]+'"'+(AnimationMode[n]===am?' selected':'')+'>'+n+'</option>';}).join("")+'</select>';}catch(e){}
+    try{var st=await ultra.cmdGetSleepTimeout();h2+='<div class="kv"><span class="k">Sleep timeout</span><span class="v">'+st+' s</span></div>';}catch(e){}
+    h2+='<p class="hint">Button actions (what pressing A/B does) can be set here in a later update. For now use the official app or ask in chat.</p>';
+    $("#dvSettings").innerHTML=h2||'<p class="hint">No adjustable settings exposed.</p>';
+    var sel=$("#animSel");if(sel)sel.onchange=function(){(async function(){try{await ultra.cmdSetAnimationMode(parseInt(sel.value,10));await ultra.cmdSaveSettings();toast("Saved ✓","good");}catch(e){toast("Failed","bad");}})();};
+  })();
+  (async function(){
+    var h3='';try{var addr=await ultra.cmdBleGetAddress();h3+='<div class="kv"><span class="k">Address</span><span class="v mono">'+addr+'</span></div>';}catch(e){}
+    try{var key=await ultra.cmdBleGetPairingKey();h3+='<div class="kv"><span class="k">Pairing code</span><span class="v mono">'+esc(key)+'</span></div>';}catch(e){}
+    h3+='<button class="ghost sm" id="bleBonds" style="margin-top:12px;width:auto;">Clear all paired phones</button>';
+    $("#dvBle").innerHTML=h3||'<p class="hint">No BLE info.</p>';
+    var bb=$("#bleBonds");if(bb)bb.onclick=function(){(async function(){try{await ultra.cmdBleDeleteAllBonds();toast("Bonds cleared — re-pair on your phone","good");}catch(e){toast("Failed","bad");}})();};
+  })();
+  $("#dvReset").onclick=function(){if(confirm("Reset the device's settings to default? Your saved slots are not affected."))(async function(){try{await ultra.cmdResetSettings();await ultra.cmdSaveSettings();toast("Settings reset","good");renderDevice();}catch(e){toast("Failed","bad");}})();};
+  $("#dvWipe").onclick=function(){if(confirm("FACTORY WIPE erases ALL slot data on the device and cannot be undone. Continue?"))(async function(){try{await ultra.cmdWipeFds();toast("Device wiped","good");refreshDevice();}catch(e){toast("Failed","bad");}})();};
+}
+
+/* ---------- export / import ---------- */
+$("#exportBtn").onclick=function(){var data=JSON.stringify(loadCards(),null,2);var blob=new Blob([data],{type:"application/json"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="chameleon-cards.json";a.click();toast("Backup downloaded");};
+$("#importBtn").onclick=function(){$("#importFile").click();};
+$("#importFile").onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var arr=JSON.parse(r.result);if(!Array.isArray(arr))throw 0;var cur=loadCards();arr.forEach(function(c){c.id="c"+Date.now()+Math.floor(Math.random()*9999);cur.push(c);});saveCards(cur);renderCards();toast("Imported "+arr.length+" cards","good");}catch(x){toast("Not a valid backup file","bad");}};r.readAsText(f);};
+
+/* ---------- boot ---------- */
+buildConnect();reveal();
+if(!CU.ChameleonUltra)banner($("#envNote"),"bad","⚠️ Couldn’t load the Chameleon library — check your connection and reload.");
+log("ready; lib "+(CU.ChameleonUltra?"loaded":"MISSING")+"; crypto1 "+(Crypto1?"yes":"no"));
 })();
 </script>
 </body>
