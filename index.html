@@ -222,6 +222,7 @@
           <button class="ghost sm" id="refreshDev">Refresh</button>
         </div>
       </div></div>
+      <div id="laptopTodo"></div>
       <h2 class="sec">Quick actions</h2>
       <div class="row" style="margin-bottom:12px;">
         <div class="shell" style="margin:0;"><div class="core tight center" style="cursor:pointer;" data-goto="read">
@@ -255,6 +256,17 @@
       <div id="readBusy"></div>
       <div id="readResult"></div>
     </div></div>
+    <div class="shell reveal"><div class="core">
+      <span class="eyebrow">Rewritable blanks</span>
+      <h2 style="font-family:'Space Grotesk';font-size:18px;margin:4px 0 2px;">Erase / reset a blank</h2>
+      <p class="hint" style="margin-top:4px;">Wipe a rewritable blank so it reads as empty and is ready to re-use. Works only on blanks you can write to — a <b>T5577</b> for 125&nbsp;kHz cards, or a <b>“magic”</b> card for MIFARE. (Real office/hotel cards can’t be erased this way.)</p>
+      <div class="row" style="margin-top:12px;">
+        <button class="ghost" id="eraseLfBtn">Reset 125 kHz blank</button>
+        <button class="ghost" id="eraseHfBtn">Reset magic MIFARE</button>
+      </div>
+      <div class="banner" id="eraseBanner"></div>
+      <div id="eraseBusy"></div>
+    </div></div>
     <div class="shell reveal hidden" id="mfBox"><div class="core">
       <span class="eyebrow">MIFARE Classic</span>
       <h2 style="font-family:'Space Grotesk';font-size:18px;margin:4px 0 2px;">Recover keys &amp; dump</h2>
@@ -286,6 +298,11 @@
       <button class="ghost sm" id="refreshSlots" style="width:auto;margin-top:12px;">Refresh</button>
     </div>
     <p class="hint" style="margin:6px 2px 14px;">The active slot is the card the Chameleon pretends to be when you tap it at a reader.</p>
+    <div class="shell"><div class="core">
+      <b style="font-size:15px;">How slots work</b>
+      <p class="hint" style="margin:8px 0 0;">Your Chameleon holds <b>8 slots</b> — up to 8 different cards it can pretend to be. Only one is <b>live</b> at a time. Tap any slot below to <b>name it</b> so you remember what’s loaded.</p>
+      <p class="hint" style="margin:8px 0 0;">On the device itself, a <b>short press of button A or B steps to the next slot</b> (the little light shows which one is live). Whatever slot is live is the card it plays when you hold it to a reader. You can also tap <b>Use</b> below to jump straight to a slot from your phone.</p>
+    </div></div>
     <div id="slotsBusy"></div>
     <div id="slotsList"></div>
     <button class="ghost" id="saveSlotsBtn" style="margin-top:6px;">Save all slots to device</button>
@@ -354,6 +371,20 @@ function getCard(id){return loadCards().filter(function(c){return c.id===id;})[0
 function updateCard(id,patch){var a=loadCards();for(var i=0;i<a.length;i++){if(a[i].id===id){Object.assign(a[i],patch);}}saveCards(a);}
 function deleteCard(id){saveCards(loadCards().filter(function(c){return c.id!==id;}));}
 
+/* slot names (saved on this phone) */
+var LS_SLOTNAMES="cu_slotnames_v1";
+function loadSlotNames(){try{return JSON.parse(localStorage.getItem(LS_SLOTNAMES)||"{}");}catch(e){return {};}}
+function saveSlotNames(o){localStorage.setItem(LS_SLOTNAMES,JSON.stringify(o));}
+function slotName(i){var o=loadSlotNames();return (o[i]||"").trim();}
+function setSlotName(i,name){var o=loadSlotNames();if(name&&name.trim())o[i]=name.trim();else delete o[i];saveSlotNames(o);}
+
+/* laptop to-do: cards that need the Mac to crack */
+var LS_LAPTOP="cu_laptop_tasks_v1";
+function loadLaptop(){try{return JSON.parse(localStorage.getItem(LS_LAPTOP)||"[]");}catch(e){return [];}}
+function saveLaptop(a){localStorage.setItem(LS_LAPTOP,JSON.stringify(a));}
+function addLaptop(t){var a=loadLaptop();if(a.some(function(x){return x.uid===t.uid&&x.reason===t.reason;}))return false;t.id="t"+Date.now();t.at=Date.now();a.unshift(t);saveLaptop(a);return true;}
+function removeLaptop(id){saveLaptop(loadLaptop().filter(function(t){return t.id!==id;}));}
+
 /* ---------- ui helpers ---------- */
 var toastT;
 function toast(msg,kind){var el=$("#toast");el.className="toast "+(kind||"")+" show";el.textContent=msg;clearTimeout(toastT);toastT=setTimeout(function(){el.className="toast "+(kind||"");},2600);}
@@ -373,6 +404,7 @@ function showTab(name){
   $$(".view").forEach(function(v){v.classList.toggle("active",v.id==="view-"+name);});
   $$("#nav button").forEach(function(b){b.classList.toggle("active",b.dataset.tab===name);});
   window.scrollTo(0,0);
+  if(name==="home")renderLaptop();
   if(name==="cards")renderCards();
   if(name==="slots"&&ultra)loadSlots();
   if(name==="device"&&ultra)renderDevice();
@@ -409,6 +441,7 @@ function connect(kind,btn){
     $("#homeDisconnected").classList.add("hidden");$("#homeConnected").classList.remove("hidden");
     $("#nav").classList.remove("hidden");
     $("#status").className="status on";$("#statusText").textContent="Connected";
+    renderLaptop();
     toast("Connected ✓","good");
   }catch(e){log("connect err: "+(e&&e.message));var f=friendly(e);if(f)banner($("#envNote"),"bad",f);try{if(ultra)await ultra.disconnect();}catch(_){}ultra=null;}
   finally{setBtnBusy(btn,false);}})();
@@ -514,9 +547,17 @@ function mfDump(){
     var dumpHex=blocks.join("");var pretty="";for(var i=0;i<blocks.length;i++){pretty+=String(i).padStart(3," ")+"  "+blocks[i].replace(/(..)/g,"$1 ").trim()+"\n";}
     $("#mfDump").textContent=pretty;$("#mfDump").classList.remove("hidden");
     lastMf.blocks=blocks;lastMf.dumpHex=dumpHex;
-    if(okCount===total)banner($("#mfBanner"),"good","✅ Full card read — all "+total+" blocks recovered.");
-    else if(okCount>0)banner($("#mfBanner"),"warn","Read "+okCount+" of "+total+" blocks. Some sectors use non-default keys (shown as dashes). What’s read can still be saved/cloned.");
-    else banner($("#mfBanner"),"bad","Couldn’t unlock any sector with the common keys — this card uses custom keys.");
+    if(okCount===total){banner($("#mfBanner"),"good","✅ Full card read — all "+total+" blocks recovered.");}
+    else {
+      var missing=total-okCount;
+      var added=addLaptop({uid:lastMf.uid,size:lastMf.size,reason:"locked-keys",missing:missing,total:total});
+      renderLaptop();
+      var note='<b>🖥️ This one’s a laptop job.</b><br>'+
+        (okCount>0?("Read "+okCount+" of "+total+" blocks. "):("None of the "+total+" blocks opened. "))+
+        "This card locks "+(okCount>0?"some":"its")+" sectors with a <b>custom secret key</b>, so your phone can’t finish it — your Mac has the muscle to crack it.";
+      note+=added?' Saved to your <b>Laptop to-do</b> on the Home screen.':' It’s already on your Laptop to-do.';
+      banner($("#mfBanner"),okCount>0?"warn":"bad",note);
+    }
     if(okCount>0){$("#mfSaveBtn").classList.remove("hidden");}
   }catch(e){var f=friendly(e);banner($("#mfBanner"),"bad",f||"Read failed — see log.");log("mfdump "+(e&&e.message));}
   finally{setBtnBusy(btn,false);$("#mfBusy").innerHTML="";}})();
@@ -540,6 +581,20 @@ function kindSub(c){
   if(c.kind==="mfclassic")return c.mfclassic.size+" · UID "+c.mfclassic.uid;
   if(c.kind==="ultralight")return "UID "+(c.ul?c.ul.uid:"");
   return "";
+}
+function renderLaptop(){
+  var host=$("#laptopTodo");if(!host)return;var a=loadLaptop();
+  if(!a.length){host.innerHTML="";return;}
+  var rows=a.map(function(t){
+    var what=t.reason==="locked-keys"?("MIFARE "+(t.size||"Classic")+" — "+(t.missing!=null?t.missing+" locked blocks":"locked keys")):"Needs the desktop tool";
+    return '<div class="cardItem"><div class="ic" style="background:linear-gradient(145deg,rgba(244,195,90,.22),rgba(255,122,122,.18));">'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--warn)"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></div>'+
+      '<div class="meta"><b>'+esc(what)+'</b><span class="mono">UID '+esc(t.uid||"?")+'</span></div>'+
+      '<button class="ghost sm" data-done="'+t.id+'" style="width:auto;">Done</button></div>';
+  }).join("");
+  host.innerHTML='<h2 class="sec" style="color:var(--warn)">🖥️ Laptop to-do</h2>'+
+    '<div class="shell"><div class="core"><p class="hint" style="margin:0 0 12px;">These cards are locked with a custom secret key — only your Mac can crack them. On the Mac, open the project folder and run <span class="mono">./cu</span>, then use the MIFARE key-recovery (darkside / nested). Tap <b>Done</b> once you’ve cracked a card.</p>'+rows+'</div></div>';
+  $$("#laptopTodo [data-done]").forEach(function(b){b.onclick=function(){removeLaptop(b.dataset.done);renderLaptop();toast("Cleared from to-do");};});
 }
 function renderCards(){
   var a=loadCards();var host=$("#cardsList");
@@ -590,11 +645,46 @@ function writeToBlank(c,btn){
   finally{setBtnBusy(btn,false);}})();
 }
 
+/* ---------- ERASE / RESET A BLANK ---------- */
+function eraseLF(btn){
+  if(busy||!ultra)return;setBtnBusy(btn,true,"Erasing…");var bn=$("#eraseBanner");clearB(bn);
+  (async function(){try{
+    await ensureReader();var k=t55();
+    await ultra.cmdEm410xWriteToT55xx(Buffer.from("0000000000","hex"),k.newKey,k.oldKeys);
+    var v=null;try{v=await ultra.cmdEm410xScan();}catch(e){}
+    var id=v&&v.id?v.id.toString("hex"):"";
+    if(id==="0000000000")banner(bn,"good","✅ Blank reset — it now reads empty (all zeros). Write a new card onto it any time from “My cards”.");
+    else banner(bn,"good","✅ Reset written — the blank’s old data is overwritten, so it’s free to re-use.");
+  }catch(e){var f=friendly(e);if(f===null)banner(bn,"bad","No blank detected. Hold a <b>T5577</b> blank still on the far end of the device and retry.");else banner(bn,"bad",f);log("eraseLF "+(e&&e.message));}
+  finally{setBtnBusy(btn,false);}})();
+}
+function magicDefault1k(){
+  var blocks=[];for(var i=0;i<64;i++){
+    if(i===0)blocks.push("01020304040804000000000000000000");
+    else if((i+1)%4===0)blocks.push("FFFFFFFFFFFFFF078069FFFFFFFFFFFF");
+    else blocks.push("00000000000000000000000000000000");
+  }return blocks;
+}
+function eraseMagic(btn){
+  if(busy||!ultra)return;
+  if(!ultra.mf1Gen1aWriteBlocks){banner($("#eraseBanner"),"bad","This firmware/library can’t reset magic cards here.");return;}
+  setBtnBusy(btn,true,"Erasing…");var bn=$("#eraseBanner");clearB(bn);
+  (async function(){try{
+    await ensureReader();var full=Buffer.from(magicDefault1k().join(""),"hex");
+    await ultra.mf1Gen1aWriteBlocks(0,full);
+    banner(bn,"good","✅ Magic card reset to factory-blank — all data cleared and keys set back to the default (FFFFFFFFFFFF). Ready to re-use.");
+  }catch(e){var f=friendly(e);if(f===null)banner(bn,"bad","No magic card detected. Hold a <b>magic / gen1a</b> card still on the device and retry.");else banner(bn,"bad",f);log("eraseMagic "+(e&&e.message));}
+  finally{setBtnBusy(btn,false);}})();
+}
+var _elf=$("#eraseLfBtn"),_ehf=$("#eraseHfBtn");
+if(_elf)_elf.onclick=function(){eraseLF(_elf);};
+if(_ehf)_ehf.onclick=function(){eraseMagic(_ehf);};
+
 /* ---------- LOAD TO SLOT (emulate) ---------- */
 function chooseSlotFor(c){
   (async function(){
     var info=[];try{info=await ultra.cmdSlotGetInfo();}catch(e){}
-    var opts="";for(var i=0;i<8;i++){var it=info[i]||{};var hf=typeName(it.hfTagType),lf=typeName(it.lfTagType);var d=[hf,lf].filter(Boolean).join(", ")||"empty";opts+='<option value="'+i+'">Slot '+(i+1)+' — '+esc(d)+'</option>';}
+    var opts="";for(var i=0;i<8;i++){var it=info[i]||{};var hf=typeName(it.hfTagType),lf=typeName(it.lfTagType);var d=[hf,lf].filter(Boolean).join(", ")||"empty";var nm=slotName(i);opts+='<option value="'+i+'">Slot '+(i+1)+' — '+esc(nm?nm+" ("+d+")":d)+'</option>';}
     var h='<h3>Emulate “'+esc(c.name)+'”</h3><p>Choose which slot to load it into. This overwrites that slot’s '+(c.freq)+' side.</p>';
     h+='<label class="fl">Slot</label><select id="slotSel">'+opts+'</select>';
     h+='<button id="doEmu"><span>Load &amp; activate</span></button><div class="banner" id="emuBanner"></div><div id="emuBusy"></div>';
@@ -618,7 +708,8 @@ function emulateToSlot(c,slotIdx,btn){
     else{banner(bn,"bad","This card type can’t be emulated here.");setBtnBusy(btn,false);return;}
     try{await ultra.cmdSlotSaveSettings();}catch(e){}
     try{await ultra.cmdChangeDeviceMode(DeviceMode.TAG);devMode=DeviceMode.TAG;}catch(e){}
-    banner(bn,"good","✅ Loaded into Slot "+(slotIdx+1)+" and activated. The Chameleon is now in Emulator mode — tap it at the reader.");
+    setSlotName(slotIdx,c.name);
+    banner(bn,"good","✅ Loaded “"+esc(c.name)+"” into Slot "+(slotIdx+1)+" and made it live. The Chameleon is now in Emulator mode — tap it at the reader.");
     toast("Emulating from Slot "+(slotIdx+1),"good");
   }catch(e){var f=friendly(e);banner(bn,"bad",f||"Couldn’t load the slot — see log.");log("emu "+(e&&e.message));}
   finally{setBtnBusy(btn,false);}})();
@@ -634,15 +725,32 @@ function loadSlots(){
     var html="";for(var i=0;i<info.length;i++){var it=info[i]||{};var hf=typeName(it.hfTagType),lf=typeName(it.lfTagType);
       var parts=[];if(hf)parts.push("HF: "+hf);if(lf)parts.push("LF: "+lf);var desc=parts.join("  •  ")||"empty";
       var isA=(active===slotVals[i]);
-      html+='<div class="slot'+(isA?" active":"")+'" data-i="'+i+'"><div class="num">'+(i+1)+'</div><div class="si"><b>Slot '+(i+1)+(isA?' · active':'')+'</b><span>'+esc(desc)+'</span></div>'+
+      var nm=slotName(i);var title=nm?esc(nm):("Slot "+(i+1));
+      html+='<div class="slot'+(isA?" active":"")+'" data-i="'+i+'"><div class="num">'+(i+1)+'</div><div class="si"><b>'+title+(isA?' · live':'')+'</b><span>'+esc(desc)+'</span></div>'+
         (isA?'<span class="chip good">● live</span>':'<button class="ghost sm" data-use="'+i+'" style="width:auto;">Use</button>')+'</div>';
     }
     $("#slotsList").innerHTML=html;
     $$("#slotsList [data-use]").forEach(function(b){b.onclick=function(ev){ev.stopPropagation();setActive(parseInt(b.dataset.use,10));};});
+    $$("#slotsList .slot").forEach(function(el){el.onclick=function(){slotDetail(parseInt(el.dataset.i,10));};});
   }catch(e){$("#slotsList").innerHTML='<div class="banner bad show">Couldn’t read slots — see log.</div>';log("slots "+(e&&e.message));}
   finally{$("#slotsBusy").innerHTML="";}})();
 }
-function setActive(i){(async function(){try{await ultra.cmdSlotSetActive(slotVals[i]);toast("Slot "+(i+1)+" active","good");loadSlots();refreshDevice();}catch(e){toast("Failed","bad");}})();}
+function setActive(i){(async function(){try{await ultra.cmdSlotSetActive(slotVals[i]);toast("Slot "+(i+1)+" live","good");loadSlots();refreshDevice();}catch(e){toast("Failed","bad");}})();}
+function slotDetail(i){
+  var nm=slotName(i);
+  var h='<h3>Slot '+(i+1)+'</h3><p>Give this slot a name you’ll recognise.</p>';
+  h+='<label class="fl">Name</label><input id="slName" value="'+esc(nm)+'" placeholder="e.g. Office door, Gym fob">';
+  h+='<button id="slSave">Save name</button>';
+  h+='<button class="ghost" id="slUse" style="margin-top:10px;">Make this slot live</button>';
+  h+='<button class="ghost" id="slClear" style="margin-top:10px;color:var(--bad)">Clear this slot</button>';
+  h+='<button class="ghost" id="slClose" style="margin-top:10px;">Close</button>';
+  sheet(h);
+  $("#slClose").onclick=closeSheet;
+  $("#slSave").onclick=function(){setSlotName(i,$("#slName").value);closeSheet();loadSlots();toast("Name saved ✓","good");};
+  $("#slUse").onclick=function(){setActive(i);closeSheet();};
+  $("#slClear").onclick=function(){if(!confirm("Clear slot "+(i+1)+"? It will stop emulating anything until you load a new card onto it."))return;
+    (async function(){try{try{await ultra.cmdSlotSetEnable(slotVals[i],FreqType.HF,false);}catch(e){}try{await ultra.cmdSlotSetEnable(slotVals[i],FreqType.LF,false);}catch(e){}try{await ultra.cmdSlotSaveSettings();}catch(e){}setSlotName(i,"");closeSheet();loadSlots();toast("Slot cleared","good");}catch(e){toast("Couldn’t clear","bad");}})();};
+}
 $("#refreshSlots").onclick=loadSlots;
 $("#saveSlotsBtn").onclick=function(){(async function(){try{await ultra.cmdSlotSaveSettings();toast("Saved to device ✓","good");}catch(e){toast("Save failed","bad");}})();};
 
