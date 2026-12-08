@@ -580,6 +580,13 @@ function kindSub(c){
   if(c.kind==="ultralight")return "UID "+(c.ul?c.ul.uid:"");
   return "";
 }
+function blankNeeded(c){
+  if(c.freq==="LF"&&/hidprox|em410x|ioprox/.test(c.kind))
+    return {name:"T5577",desc:"a rewritable <b>T5577</b> card — the normal 125&nbsp;kHz copy blank, sold cheaply in packs. Any old T5577 works; this will overwrite it."};
+  if(c.kind==="mfclassic")
+    return {name:"Magic card",desc:"a <b>magic MIFARE</b> card. This app writes the <b>“Gen1a”</b> kind (also labelled <b>“magic”</b> or <b>“UID”</b>). A plain MIFARE blank <u>won’t work</u> — its UID is locked. If you only have <b>“CUID / Gen2”</b> cards, tell me and I’ll add support for those."};
+  return null;
+}
 function renderLaptop(){
   var host=$("#laptopTodo");if(!host)return;var a=loadLaptop();
   if(!a.length){host.innerHTML="";return;}
@@ -607,8 +614,10 @@ function renderCards(){
 function openCard(id){
   var c=getCard(id);if(!c)return;
   var canBlank=(c.freq==="LF"&&/hidprox|em410x|ioprox/.test(c.kind))||(c.kind==="mfclassic");
-  var blankLabel=c.kind==="mfclassic"?"Write to magic card":"Write to blank card";
+  var bNeed=blankNeeded(c);
+  var blankLabel=c.kind==="mfclassic"?"Write to a magic card":"Write to a T5577 blank";
   var h='<h3>'+esc(c.name)+'</h3><p>'+esc(kindLabel(c))+' · '+esc(kindSub(c))+'</p>';
+  if(bNeed)h+='<div class="banner info show" style="margin:0 0 12px;">📇 <b>Blank you need:</b> '+bNeed.desc+'</div>';
   h+='<button id="acWrite" '+(canBlank?'':'disabled')+'><span>'+blankLabel+'</span><span class="btn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>';
   h+='<button class="ghost" id="acSlot" style="margin-top:10px;">Load onto a slot (emulate)</button>';
   h+='<div class="row" style="margin-top:10px;"><button class="ghost" id="acRename">Rename</button><button class="ghost" id="acDel" style="color:var(--bad)">Delete</button></div>';
