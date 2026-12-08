@@ -217,10 +217,8 @@
           <button class="ghost sm" id="disconnectBtn" style="width:auto;">Disconnect</button>
         </div>
         <div id="deviceKV"></div>
-        <div class="row" style="margin-top:14px;">
-          <button class="ghost sm" id="modeToggle">Reader mode</button>
-          <button class="ghost sm" id="refreshDev">Refresh</button>
-        </div>
+        <p class="hint" style="margin:12px 0 0;">The device picks its own mode — it reads when you scan, and becomes a card when you use a slot. You never have to switch.</p>
+        <button class="ghost sm" id="refreshDev" style="width:auto;margin-top:12px;">Refresh</button>
       </div></div>
       <div id="laptopTodo"></div>
       <h2 class="sec">Quick actions</h2>
@@ -446,7 +444,7 @@ function connect(kind,btn){
   }catch(e){log("connect err: "+(e&&e.message));var f=friendly(e);if(f)banner($("#envNote"),"bad",f);try{if(ultra)await ultra.disconnect();}catch(_){}ultra=null;}
   finally{setBtnBusy(btn,false);}})();
 }
-function disconnect(){(async function(){try{if(ultra)await ultra.disconnect();}catch(e){}ultra=null;
+function disconnect(){(async function(){try{if(ultra){try{await ultra.cmdChangeDeviceMode(DeviceMode.TAG);}catch(e){}await ultra.disconnect();}}catch(e){}ultra=null;
   $("#homeConnected").classList.add("hidden");$("#homeDisconnected").classList.remove("hidden");
   $("#nav").classList.add("hidden");$("#status").className="status";$("#statusText").textContent="Offline";showTab("home");toast("Disconnected");})();}
 $("#disconnectBtn").onclick=disconnect;
@@ -459,10 +457,10 @@ async function refreshDevice(){
   try{var a=await ultra.cmdSlotGetActive();var s=en(Slot,a);kv.push(["Active slot",s?s.replace("SLOT_","#"):String(a+1)]);}catch(e){}
   try{var b=await ultra.cmdGetBatteryInfo();if(b)kv.push(["Battery",(b.level!=null?b.level+"% ":"")+(b.voltage?"("+b.voltage+" mV)":"")]);}catch(e){}
   $("#deviceKV").innerHTML=kv.map(function(p){return '<div class="kv"><span class="k">'+p[0]+'</span><span class="v">'+esc(p[1])+'</span></div>';}).join("");
-  $("#modeToggle").textContent=(en(DeviceMode,devMode)==="READER")?"Switch to Emulator":"Switch to Reader";
+  var _mt=$("#modeToggle");if(_mt)_mt.textContent=(en(DeviceMode,devMode)==="READER")?"Switch to Emulator":"Switch to Reader";
 }
 $("#refreshDev").onclick=function(){refreshDevice().then(function(){toast("Refreshed");});};
-$("#modeToggle").onclick=function(){(async function(){try{var want=(en(DeviceMode,devMode)==="READER")?DeviceMode.TAG:DeviceMode.READER;await ultra.cmdChangeDeviceMode(want);await refreshDevice();toast("Mode changed","good");}catch(e){toast("Couldn’t change mode","bad");}})();};
+var _mtB=$("#modeToggle");if(_mtB)_mtB.onclick=function(){(async function(){try{var want=(en(DeviceMode,devMode)==="READER")?DeviceMode.TAG:DeviceMode.READER;await ultra.cmdChangeDeviceMode(want);await refreshDevice();toast("Mode changed","good");}catch(e){toast("Couldn’t change mode","bad");}})();};
 
 async function ensureReader(){try{if(ultra.assureDeviceMode)await ultra.assureDeviceMode(DeviceMode.READER);else await ultra.cmdChangeDeviceMode(DeviceMode.READER);devMode=DeviceMode.READER;}catch(e){log("mode warn "+(e&&e.message));}}
 
@@ -735,7 +733,7 @@ function loadSlots(){
   }catch(e){$("#slotsList").innerHTML='<div class="banner bad show">Couldn’t read slots — see log.</div>';log("slots "+(e&&e.message));}
   finally{$("#slotsBusy").innerHTML="";}})();
 }
-function setActive(i){(async function(){try{await ultra.cmdSlotSetActive(slotVals[i]);toast("Slot "+(i+1)+" live","good");loadSlots();refreshDevice();}catch(e){toast("Failed","bad");}})();}
+function setActive(i){(async function(){try{await ultra.cmdSlotSetActive(slotVals[i]);try{await ultra.cmdChangeDeviceMode(DeviceMode.TAG);devMode=DeviceMode.TAG;}catch(e){}toast("Slot "+(i+1)+" live — ready to tap","good");loadSlots();refreshDevice();}catch(e){toast("Failed","bad");}})();}
 function slotDetail(i){
   var nm=slotName(i);
   var h='<h3>Slot '+(i+1)+'</h3><p>Give this slot a name you’ll recognise.</p>';
