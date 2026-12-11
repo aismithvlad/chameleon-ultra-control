@@ -844,6 +844,23 @@ function emulateToSlot(c,slotIdx,btn){
       await ultra.cmdHf14aSetAntiCollData({uid:Buffer.from(c.mfclassic.uid,"hex"),atqa:Buffer.from(c.mfclassic.atqa,"hex"),sak:Buffer.from(c.mfclassic.sak,"hex")});
       var blocks=c.mfclassic.blocks||[];var full=Buffer.from(blocks.map(function(b){return /^[0-9A-Fa-f]{32}$/.test(b)?b:"00000000000000000000000000000000";}).join(""),"hex");
       if(full.length)await ultra.cmdMf1EmuWriteBlock(0,full);}
+    else if(c.kind==="ultralight"){
+      var nxp=c.ul?c.ul.tagType:null;
+      var ULMAP={9:TagType.NTAG_213,10:TagType.NTAG_215,11:TagType.NTAG_216,1:TagType.MF0_ICU1,2:TagType.MF0_ICU2,3:TagType.MF0_UL11,4:TagType.MF0_UL21,6:TagType.NTAG_213,7:TagType.NTAG_210,8:TagType.NTAG_212};
+      var utt=ULMAP[nxp]||TagType.NTAG_215;
+      await ultra.cmdSlotChangeTagType(slot,utt);await ultra.cmdSlotSetEnable(slot,FreqType.HF,true);await ultra.cmdSlotSetActive(slot);
+      var uhex=(c.ul&&c.ul.uid?c.ul.uid:"").replace(/[^0-9A-Fa-f]/g,"");
+      if(uhex.length===14||uhex.length===8){
+        var uid=Buffer.from(uhex,"hex");
+        await ultra.cmdHf14aSetAntiCollData({uid:uid,atqa:Buffer.from("4400","hex"),sak:Buffer.from("00","hex")});
+        if(uid.length===7&&ultra.cmdMfuWriteEmuPage){
+          var pg=Buffer.alloc(12);
+          pg[0]=uid[0];pg[1]=uid[1];pg[2]=uid[2];pg[3]=0x88^uid[0]^uid[1]^uid[2];
+          pg[4]=uid[3];pg[5]=uid[4];pg[6]=uid[5];pg[7]=uid[6];
+          pg[8]=uid[3]^uid[4]^uid[5]^uid[6];pg[9]=0x48;pg[10]=0x00;pg[11]=0x00;
+          try{await ultra.cmdMfuWriteEmuPage(0,pg);}catch(e){log("mfu pages: "+(e&&e.message));}
+        }
+      } else {banner(bn,"bad","This saved card has no UID to emulate.");setBtnBusy(btn,false);return;}}
     else{banner(bn,"bad","This card type can’t be emulated here.");setBtnBusy(btn,false);return;}
     try{await ultra.cmdSlotSaveSettings();}catch(e){}
     try{await ultra.cmdChangeDeviceMode(DeviceMode.TAG);devMode=DeviceMode.TAG;}catch(e){}
