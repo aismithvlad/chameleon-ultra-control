@@ -509,6 +509,13 @@ function readCard(){
         } else {out.push({ok:false,title:"HF card",sub:"13.56 MHz",rows:rows,note:"Detected, but this type can’t be copied here."});}
       }
     }
+    // auto-save everything scanned so nothing is ever lost
+    var autoSaved=false;
+    if(lastMf){var mc={freq:"HF",kind:"mfclassic",mfclassic:{uid:lastMf.uid,atqa:lastMf.atqa,sak:lastMf.sak,size:lastMf.size,blocks:[]},label:"MIFARE "+lastMf.size+" "+lastMf.uid};
+      if(autoSave(mc))autoSaved=true;
+      if(addLaptop({uid:lastMf.uid,size:lastMf.size,reason:"needs-crack"}))renderLaptop();}
+    if(lastRead){if(autoSave(lastRead))autoSaved=true;}
+    if(autoSaved)toast("Saved automatically ✓","good");
     renderRead(out);
   }catch(e){var f=friendly(e);banner($("#readBanner"),"bad",f||"Something went wrong — see the log.");log("read err "+(e&&e.message));}
   finally{setBtnBusy(btn,false);$("#readBusy").innerHTML="";}})();
@@ -527,7 +534,7 @@ function renderRead(out){
   });
   host.innerHTML=html;
   if(lastRead){
-    host.innerHTML+='<button id="saveReadBtn" style="margin-top:14px;"><span>Save to my cards</span><span class="btn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-11"/></svg></span></button>';
+    host.innerHTML+='<button id="saveReadBtn" style="margin-top:14px;"><span>Saved ✓ — tap to rename</span><span class="btn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-11"/></svg></span></button>';
     $("#saveReadBtn").onclick=function(){promptSave(lastRead);};
   }
 }
@@ -554,7 +561,7 @@ function mfDump(){
     var dumpHex=blocks.join("");var pretty="";for(var i=0;i<blocks.length;i++){pretty+=String(i).padStart(3," ")+"  "+blocks[i].replace(/(..)/g,"$1 ").trim()+"\n";}
     $("#mfDump").textContent=pretty;$("#mfDump").classList.remove("hidden");
     lastMf.blocks=blocks;lastMf.dumpHex=dumpHex;
-    if(okCount===total){banner($("#mfBanner"),"good","✅ Full card read — all "+total+" blocks recovered.");$("#mfCrackBtn").classList.add("hidden");}
+    if(okCount===total){banner($("#mfBanner"),"good","✅ Full card read — all "+total+" blocks recovered.");$("#mfCrackBtn").classList.add("hidden");removeLaptopByUid(lastMf.uid);renderLaptop();}
     else {
       var missing=total-okCount;
       addLaptop({uid:lastMf.uid,size:lastMf.size,reason:"locked-keys",missing:missing,total:total});
@@ -696,12 +703,23 @@ function checkSnoop(btn){
 var _snoop=$("#snoopBtn");if(_snoop)_snoop.onclick=startSnoop;
 
 /* ---------- SAVE / CARDS ---------- */
+function cardSig(c){
+  if(c.kind==="mfclassic")return "mf:"+(c.mfclassic&&c.mfclassic.uid);
+  if(c.kind==="ultralight")return "ul:"+(c.ul&&c.ul.uid);
+  if(c.kind==="hidprox")return "hid:"+c.hidprox.fc+"/"+c.hidprox.cn;
+  if(c.kind==="em410x")return "em:"+((c.em410x.id||"")+"").toUpperCase();
+  if(c.kind==="ioprox")return "io:"+c.ioprox.fc+"/"+c.ioprox.cn;
+  return c.kind+":"+(c.label||c.name||"");
+}
+function findBySig(sig){var a=loadCards();for(var i=0;i<a.length;i++){if(cardSig(a[i])===sig)return a[i];}return null;}
+function autoSave(card){var sig=cardSig(card);if(findBySig(sig))return null;var c=Object.assign({},card);c.name=c.label||kindLabel(c);delete c.label;c.auto=true;addCard(c);return c;}
 function promptSave(card){
-  var def=card.label||"My card";
+  var exist=findBySig(cardSig(card));
+  var def=(exist&&exist.name)||card.label||"My card";
   sheet('<h3>Name this card</h3><p>Give it something you’ll recognise.</p><input id="cn" value="'+esc(def)+'" placeholder="e.g. Office door"><div class="row"><button class="ghost" id="cnCancel">Cancel</button><button id="cnOk">Save</button></div>');
   $("#cn").focus();$("#cn").select();
   $("#cnCancel").onclick=closeSheet;
-  $("#cnOk").onclick=function(){var name=$("#cn").value.trim()||def;var c=Object.assign({},card);c.name=name;delete c.label;addCard(c);closeSheet();toast("Saved “"+name+"” ✓","good");};
+  $("#cnOk").onclick=function(){var name=$("#cn").value.trim()||def;var c=Object.assign({},card);c.name=name;delete c.label;var ex=findBySig(cardSig(c));if(ex){updateCard(ex.id,Object.assign({},c));}else{addCard(c);}closeSheet();toast("Saved “"+name+"” ✓","good");};
 }
 function kindLabel(c){return {hidprox:"HID Prox",em410x:"EM410x",ioprox:"ioProx",mfclassic:"MIFARE Classic",ultralight:"Ultralight/NTAG"}[c.kind]||c.kind;}
 function kindSub(c){
@@ -723,14 +741,14 @@ function renderLaptop(){
   var host=$("#laptopTodo");if(!host)return;var a=loadLaptop();
   if(!a.length){host.innerHTML="";return;}
   var rows=a.map(function(t){
-    var what=t.reason==="locked-keys"?("MIFARE "+(t.size||"Classic")+" — "+(t.missing!=null?t.missing+" locked blocks":"locked keys")):"Needs the desktop tool";
+    var what=t.reason==="locked-keys"?("MIFARE "+(t.size||"Classic")+" — "+(t.missing!=null?t.missing+" locked blocks":"locked keys")):t.reason==="needs-crack"?("MIFARE "+(t.size||"Classic")+" — needs its code cracked"):"Needs the desktop tool";
     return '<div class="cardItem"><div class="ic" style="background:linear-gradient(145deg,rgba(244,195,90,.22),rgba(255,122,122,.18));">'+
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--warn)"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></div>'+
       '<div class="meta"><b>'+esc(what)+'</b><span class="mono">UID '+esc(t.uid||"?")+'</span></div>'+
       '<button class="ghost sm" data-done="'+t.id+'" style="width:auto;">Done</button></div>';
   }).join("");
   host.innerHTML='<h2 class="sec" style="color:var(--warn)">🖥️ Laptop to-do</h2>'+
-    '<div class="shell"><div class="core"><p class="hint" style="margin:0 0 12px;">These cards are locked with a custom code. <b>Try cracking them on your phone first:</b> go to Read → scan the card → tap “🔓 Crack this card’s code”. If that can’t get in, the laptop can — run <span class="mono">./cu</span> on the Mac. Tap <b>Done</b> once a card is sorted.</p>'+rows+'</div></div>';
+    '<div class="shell"><div class="core"><p class="hint" style="margin:0 0 12px;">These cards are locked with a custom code. <b>Try cracking them on your phone first:</b> go to Read → scan the card → tap “🔓 Crack this card’s code”. If that can’t get in, the laptop can — run <span class="mono">./cu</span> on the Mac. Tap <b>Done</b> once a card is sorted.<br><br>⚠️ <b>Keep the real card</b> — cracking needs the actual card held on the Chameleon. The saved copy alone can’t be cracked.</p>'+rows+'</div></div>';
   $$("#laptopTodo [data-done]").forEach(function(b){b.onclick=function(){removeLaptop(b.dataset.done);renderLaptop();toast("Cleared from to-do");};});
 }
 function renderCards(){
