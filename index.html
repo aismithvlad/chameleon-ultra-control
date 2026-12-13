@@ -277,10 +277,10 @@
       <button class="hidden" id="mfSaveBtn" style="margin-top:10px;">Save this card</button>
     </div></div>
     <div class="shell reveal"><div class="core">
-      <span class="eyebrow">Advanced</span>
-      <h2 style="font-family:'Space Grotesk';font-size:18px;margin:4px 0 2px;">Get a card’s code from its door</h2>
-      <p class="hint" style="margin-top:4px;">Use this when you can hold the Chameleon up to the <b>real reader</b> a tap-card opens. Load that card onto a slot first, then start this and tap it on the reader a few times — it learns the code from the door itself. Works on the common tap-cards (office, gym, apartment), not high-security ones.</p>
-      <button class="ghost big" id="snoopBtn" style="margin-top:12px;">🪤 Get the code from the door</button>
+      <span class="eyebrow">Backup trick · rarely needed</span>
+      <h2 style="font-family:'Space Grotesk';font-size:18px;margin:4px 0 2px;">Steal a card’s code from its door</h2>
+      <p class="hint" style="margin-top:4px;">Only for a stubborn card that <b>“Crack this card’s code” couldn’t open.</b> This does <b>NOT</b> unlock the door — it quietly <b>copies the secret code out of the reader</b> while the reader is talking to the stick.<br><br><b>What you do:</b><br>1️⃣ Load that card onto a slot first (so the stick pretends to be it).<br>2️⃣ Go to the <b>real door</b> and hold the stick on the reader like a card.<br>3️⃣ Tap it on the reader a few times — the reader hands over its code and the stick keeps it.<br><br><b>You need:</b> the card loaded on a slot <u>and</u> you standing at its real door. With a blank stick and no door, nothing happens. Works on everyday tap-cards (office, gym, apartment), not high-security ones.</p>
+      <button class="ghost big" id="snoopBtn" style="margin-top:12px;">🪤 Capture the code at the door</button>
       <div class="banner" id="snoopBanner"></div>
     </div></div>
   </section>
@@ -761,13 +761,24 @@ function renderCards(){
   }).join("");
   $$(".cardItem",host).forEach(function(el){el.onclick=function(){openCard(el.dataset.id);};});
 }
+function myBlankNote(c){
+  // The user owns: T5577 (125kHz LF) blanks, and NTAG blanks whose UID the Chameleon can't change.
+  if(c.freq==="LF"&&/hidprox|em410x|ioprox/.test(c.kind))
+    return "✅ <b>You can copy this onto one of your cards.</b> Use a <b>T5577</b> blank (your 125&nbsp;kHz pack) — tap “Write to a T5577 blank” below.";
+  if(c.kind==="mfclassic")
+    return "❌ <b>You don’t own a blank for this one yet.</b> It needs a <b>magic MIFARE Classic</b> card — your NTAG blanks can’t do it. Use it from a slot for now (the stick <i>is</i> the copy). To make a plastic card, buy “magic MIFARE Classic / Gen1a” blanks.";
+  if(c.kind==="ultralight")
+    return "⚠️ <b>No plastic copy with your cards.</b> This is an NTAG, and the Chameleon can’t change the ID on your NTAG blanks. Use it from a slot instead (the stick becomes the card).";
+  return null;
+}
 function openCard(id){
   var c=getCard(id);if(!c)return;
   var canBlank=(c.freq==="LF"&&/hidprox|em410x|ioprox/.test(c.kind))||(c.kind==="mfclassic");
   var bNeed=blankNeeded(c);
   var blankLabel=c.kind==="mfclassic"?"Write to a magic card":"Write to a T5577 blank";
   var h='<h3>'+esc(c.name)+'</h3><p>'+esc(kindLabel(c))+' · '+esc(kindSub(c))+'</p>';
-  if(bNeed)h+='<div class="banner info show" style="margin:0 0 12px;">📇 <b>Blank you need:</b> '+bNeed.desc+'</div>';
+  var mine=myBlankNote(c);
+  if(mine)h+='<div class="banner info show" style="margin:0 0 12px;">'+mine+'</div>';
   h+='<button id="acWrite" '+(canBlank?'':'disabled')+'><span>'+blankLabel+'</span><span class="btn-ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>';
   h+='<button class="ghost" id="acSlot" style="margin-top:10px;">Load onto a slot (emulate)</button>';
   h+='<div class="row" style="margin-top:10px;"><button class="ghost" id="acRename">Rename</button><button class="ghost" id="acDel" style="color:var(--bad)">Delete</button></div>';
